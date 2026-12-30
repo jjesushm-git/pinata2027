@@ -1,19 +1,19 @@
 // Pantallas: decorar → pegarle → video para compartir.
-import { lienzo, limitar, mezclar, azar } from "./base.js";
+import { lienzo, limitar, mezclar, azar, claro, oscuro, luz } from "./base.js";
 import { PALETAS, COLORES, ESTILOS_PICO, revisarDiseno, hacerPiezas, muestraPico, muestraNumero } from "./pinata.js";
 import { ESTILOS_NUMERO } from "./numeros.js";
-import { Escena, hacerFondo, ANCHO_ESC, ALTO_ESC } from "./escena.js";
-import { Sonido } from "./sonido.js?v=4";
-import { hacerVideo, fotoChica } from "./video.js";
+import { Escena, hacerFondo, ANCHO_ESC, ALTO_ESC } from "./escena.js?v=5";
+import { Sonido, CANCIONES } from "./sonido.js?v=5";
+import { hacerVideo, fotoChica } from "./video.js?v=5";
 import { leer, guardar, leerArchivo, guardarArchivo } from "./guardado.js";
 
 const $ = (s) => document.querySelector(s), nuevo = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h); return e; };
 const tela = $("#lienzo"), pincel = tela.getContext("2d", { alpha: false }), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PAGINA = location.origin + location.pathname.replace(/index\.html$/, ""), CORTA = PAGINA.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const alAzar = (a, b) => { const v = new Uint32Array(1); crypto.getRandomValues(v); return a + (v[0] % (b - a + 1)); };
-const partido = (d) => ({ total: alAzar(5, 8), golpes: [], capturas: [], fotos: [], d: revisarDiseno(d), semilla: alAzar(1, 1e9), esperando: false, listo: false });
+const partido = (d) => ({ total: alAzar(5, 8), golpes: [], capturas: [], fotos: [], d: revisarDiseno(d), semilla: alAzar(1, 1e9), cancion, esperando: false, listo: false });
 
-let diseno = revisarDiseno(leer("diseno")), modo = "editar", parte = ["bola", 0], escena, juego = null, video = null, vuelta = 0, album = [];
+let diseno = revisarDiseno(leer("diseno")), modo = "editar", parte = ["todo"], cancion = CANCIONES.some((c) => c.id === leer("cancion")) ? leer("cancion") : "navidad", escena, juego = null, video = null, vuelta = 0, album = [];
 const sonido = new Sonido(leer("sonido") !== false);
 const nitidez = Math.min(1.5, Math.max(1, (window.devicePixelRatio || 1) * 0.6));
 
@@ -54,24 +54,47 @@ function cambiar(d, { brinco = true } = {}) {
 
 // ——— Panel para decorar ———
 const verdad = (b, v) => b.setAttribute("aria-pressed", String(!!v));
-const PARTES = [["Bola", "bola", 3], ["Picos", "picos", 2], ["Puntas", "puntas", 0], ["Números", "numeros", 0]];
-const colorDe = ([k, i]) => (Array.isArray(diseno[k]) ? diseno[k][i] : diseno[k]);
-function ponerColor(c, op) { const d = structuredClone(diseno), [k, i] = parte; if (Array.isArray(d[k])) d[k][i] = c; else d[k] = c; cambiar(d, op); }
+const PARTES = [["Toda", "todo", 0], ["Bola", "bola", 3], ["Picos", "picos", 2], ["Puntas", "puntas", 0], ["Números", "numeros", 0]];
+// parte = [cuál] pinta la parte completa; [cuál, i] solo ese color.
+const esTema = () => PALETAS.some((p) => JSON.stringify([p.bola, p.picos, p.puntas, p.numeros]) === JSON.stringify([diseno.bola, diseno.picos, diseno.puntas, diseno.numeros]));
+const colorDe = ([k, i]) => (k === "todo" ? diseno.bola[0] : Array.isArray(diseno[k]) ? diseno[k][i || 0] : diseno[k]);
+const tono = (c, t) => (luz(c) > 0.72 ? oscuro(c, t * 0.55) : claro(c, t)); // mismo color, otro tono, para que se noten los flecos
+const FAMILIA = { bola: (c) => [c, tono(c, 0.42), oscuro(c, 0.26)], picos: (c) => [c, tono(c, 0.42)] };
+function ponerColor(c, op) {
+  const d = structuredClone(diseno), [k, i] = parte;
+  if (k === "todo") Object.assign(d, { bola: FAMILIA.bola(c), picos: FAMILIA.picos(c), puntas: oscuro(c, 0.2), numeros: luz(c) > 0.55 ? "#7a1f1a" : "#fff3d6" });
+  else if (!FAMILIA[k]) d[k] = c; else if (i === undefined) d[k] = FAMILIA[k](c); else d[k][i] = c;
+  cambiar(d, op);
+}
 
 function armarPanel() {
   PALETAS.forEach((p) => $("#paletas").append(nuevo("button", { type: "button", onclick: () => cambiar({ ...diseno, bola: [...p.bola], picos: [...p.picos], puntas: p.puntas, numeros: p.numeros }) }, nuevo("i", {}, ...[...p.bola.slice(0, 2), p.picos[1], p.puntas].map((c) => { const b = nuevo("b"); b.style.background = c; return b; })), p.nombre)));
-  for (const [nombre, k, n] of PARTES) { const s = nuevo("span"); for (let i = 0; i < (n || 1); i++) { const b = nuevo("button", { type: "button", ariaLabel: n ? `${nombre}, color ${i + 1}` : nombre, onclick: () => { parte = [k, i]; pintarPanel(); } }, nuevo("i")); b.dataset.parte = k + i; s.append(b); } $("#partes").append(nuevo("div", {}, s, nombre)); }
+  for (const [nombre, k, n] of PARTES) {
+    const t = nuevo("button", { type: "button", textContent: nombre, onclick: () => { parte = [k]; pintarPanel(); } }), s = nuevo("span"); t.dataset.todo = k;
+    for (let i = 0; i < (n || 1); i++) { const b = nuevo("button", { type: "button", ariaLabel: n ? `${nombre}, solo el color ${i + 1}` : nombre, onclick: () => { parte = n ? [k, i] : [k]; pintarPanel(); } }, nuevo("i")); b.dataset.parte = k + i; s.append(b); }
+    const caja = nuevo("div", {}, s, t); caja.dataset.caja = k; $("#partes").append(caja);
+  }
   COLORES.forEach((c) => { const b = nuevo("button", { type: "button", ariaLabel: "Color " + c, onclick: () => ponerColor(c) }); b.style.background = c; b.dataset.color = c; $("#colores").append(b); });
   const otro = nuevo("input", { type: "color", ariaLabel: "Otro color" }); otro.oninput = () => ponerColor(otro.value, { brinco: false }); otro.id = "otro-color"; $("#colores").append(nuevo("label", {}, "+", otro));
   [5, 7, 9].forEach((n) => { const b = nuevo("button", { type: "button", textContent: n + " picos", onclick: () => cambiar({ ...diseno, cantidad: n }) }); b.dataset.n = n; $("#cantidad").append(b); });
   for (const [caja, lista, k] of [["#estilos-pico", ESTILOS_PICO, "estiloPico"], ["#estilos-numero", ESTILOS_NUMERO, "estiloNumero"]]) lista.forEach((e) => { const b = nuevo("button", { type: "button", onclick: () => cambiar({ ...diseno, [k]: e.id }) }, nuevo("canvas"), e.nombre); b.dataset.id = e.id; $(caja).append(b); });
+  for (const g of [...new Set(CANCIONES.map((c) => c.grupo))]) { $("#canciones").append(nuevo("h3", { textContent: g })); for (const c of CANCIONES.filter((q) => q.grupo === g)) { const b = nuevo("button", { type: "button", onclick: () => elegirCancion(c.id) }, nuevo("b", { textContent: c.nombre }), nuevo("small", { textContent: c.dato })); b.dataset.cancion = c.id; $("#canciones").append(b); } }
   const tabs = [...document.querySelectorAll("[role=tab]")];
   const abrir = (t) => { tabs.forEach((q) => { const si = q === t; q.setAttribute("aria-selected", si); q.tabIndex = si ? 0 : -1; $("#" + q.getAttribute("aria-controls")).hidden = !si; }); $(".hojas").scrollTop = 0; pintarPanel(); };
-  tabs.forEach((t, i) => { t.onclick = () => abrir(t); t.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const q = tabs[(i + d + 3) % 3]; q.focus(); abrir(q); } }; });
+  tabs.forEach((t, i) => { t.onclick = () => abrir(t); t.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const q = tabs[(i + d + tabs.length) % tabs.length]; q.focus(); abrir(q); } }; });
+}
+let oyendo = null;
+function elegirCancion(id) {
+  const parar = oyendo === id; cancion = id; guardar("cancion", id); oyendo = null; sonido.despertar();
+  if (parar) sonido.callar(); else if (!sonido.prendido) recado("Quedó elegida. Prende el sonido para oírla."); else { sonido.musica(id, () => { if (oyendo === id) { oyendo = null; pintarPanel(); } }); oyendo = id; }
+  pintarPanel();
 }
 function pintarPanel() {
   [...$("#paletas").children].forEach((b, i) => { const p = PALETAS[i]; verdad(b, JSON.stringify([p.bola, p.picos, p.puntas, p.numeros]) === JSON.stringify([diseno.bola, diseno.picos, diseno.puntas, diseno.numeros])); });
-  document.querySelectorAll("[data-parte]").forEach((b) => { const k = b.dataset.parte, q = [k.slice(0, -1), +k.slice(-1)]; b.firstChild.style.background = colorDe(q); verdad(b, q[0] === parte[0] && q[1] === parte[1]); });
+  document.querySelectorAll("[data-parte]").forEach((b) => { const k = b.dataset.parte, q = [k.slice(0, -1), +k.slice(-1)]; b.firstChild.style.background = q[0] === "todo" ? `conic-gradient(${[...diseno.bola, ...diseno.picos, diseno.puntas].join(",")})` : colorDe(q); verdad(b, q[0] === parte[0] && (parte[1] === undefined || q[1] === parte[1])); });
+  document.querySelectorAll("[data-caja]").forEach((b) => b.classList.toggle("elegida", b.dataset.caja === parte[0])); document.querySelectorAll("[data-todo]").forEach((b) => verdad(b, b.dataset.todo === parte[0] && parte[1] === undefined));
+  $("#que-pinto").textContent = parte[0] === "todo" ? "El color pinta toda la piñata" : parte[1] === undefined ? { bola: "El color pinta toda la bola", picos: "El color pinta todos los picos", puntas: "El color pinta las puntas", numeros: "El color pinta los números" }[parte[0]] : `El color pinta solo el color ${parte[1] + 1} de ${parte[0] === "bola" ? "la bola" : "los picos"}`;
+  document.querySelectorAll("[data-cancion]").forEach((b) => { verdad(b, b.dataset.cancion === cancion); b.classList.toggle("sonando", b.dataset.cancion === oyendo); });
   const c = colorDe(parte); document.querySelectorAll("[data-color]").forEach((b) => verdad(b, b.dataset.color === c)); $("#otro-color").value = c;
   document.querySelectorAll("[data-n]").forEach((b) => verdad(b, +b.dataset.n === diseno.cantidad));
   for (const [caja, k, f] of [["#estilos-pico", "estiloPico", muestraPico], ["#estilos-numero", "estiloNumero", muestraNumero]]) { if ($(caja).closest("[role=tabpanel]").hidden) continue; for (const b of $(caja).children) { verdad(b, b.dataset.id === diseno[k]); const t = b.firstChild, w = t.clientWidth || 100, h = t.clientHeight || 60; t.width = w * 2; t.height = h * 2; const x = t.getContext("2d"); x.scale(2, 2); f(x, w, h, diseno, b.dataset.id); } }
@@ -86,7 +109,7 @@ let relojPista = 0;
 function pista(t, seg = 0) { const p = $("#pista"); clearTimeout(relojPista); p.textContent = t; p.classList.toggle("ver", !!t); if (seg) relojPista = setTimeout(() => p.classList.remove("ver"), seg * 1000); }
 function ponerModo(m) { modo = document.body.dataset.modo = m; if (m !== "jugar") pista(""); }
 function empezar() {
-  vuelta++; sonido.despertar(); sonido.preparar(); sonido.callar(); $("#recado").classList.remove("ver"); $("#final").hidden = true; $("#video").pause(); $("#tira").replaceChildren();
+  vuelta++; sonido.despertar(); sonido.callar(); sonido.preparar(cancion); $("#recado").classList.remove("ver"); $("#final").hidden = true; $("#video").pause(); $("#tira").replaceChildren();
   juego = partido(diseno); escena.semilla = juego.semilla; escena.t = 0; escena.reiniciar(); ponerModo("jugar"); pista("¡Tócala para pegarle!"); $("#pegar").focus({ preventScroll: true });
 }
 function pegar(x, y) {
@@ -108,12 +131,12 @@ function tomarFoto() { // se toma sola a la mitad de cada golpe
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function terminar(este) {
-  const yo = vuelta; guardarArchivo("video", null); video = null; setTimeout(() => yo === vuelta && sonido.tocar("fiesta"), 1500);
+  const yo = vuelta; guardarArchivo("video", null); video = null; setTimeout(() => yo === vuelta && sonido.musica(este.cancion), 1500);
   await dormir(4600); if (yo !== vuelta) return;
   mostrarFinal(este.capturas.filter(Boolean)); $("#armando").hidden = false; $(".barra i").style.transform = "scaleX(0)";
   try {
     await Promise.all([document.fonts.load("60px Chicle"), document.fonts.load("700 40px Rubik")]).catch(() => {});
-    const v = await hacerVideo({ diseno: este.d, semilla: este.semilla, golpes: este.golpes, fotos: este.fotos, piezas: escena.p, fondo: escena.fondo, direccion: CORTA }, (p) => { if (yo === vuelta) $(".barra i").style.transform = `scaleX(${limitar(p, 0, 1)})`; }, () => yo !== vuelta);
+    const v = await hacerVideo({ diseno: este.d, semilla: este.semilla, golpes: este.golpes, fotos: este.fotos, cancion: este.cancion, piezas: escena.p, fondo: escena.fondo, direccion: CORTA }, (p) => { if (yo === vuelta) $(".barra i").style.transform = `scaleX(${limitar(p, 0, 1)})`; }, () => yo !== vuelta);
     if (yo !== vuelta) return; guardarArchivo("video", v); ponerVideo(v);
   } catch (e) {
     if (yo !== vuelta) return; console.warn("video", e); $("#armando").hidden = true; avisar("Este navegador no pudo armar el video. Tus fotos sí quedaron: tócalas para compartirlas. Para el video, abre la página en Chrome o Safari.");
@@ -162,5 +185,6 @@ const pintarSonido = () => $("#sonido").setAttribute("aria-pressed", sonido.pren
 tela.addEventListener("pointerdown", (e) => { if (modo === "jugar") { e.preventDefault(); pegar(...aEscenario(e)); } else if (modo === "editar" && !quieto && escena) { const [x] = aEscenario(e); escena.om += x < 360 ? 0.3 : -0.3; escena.gv += x < 360 ? 1.4 : -1.4; } });
 $("#pegar").onclick = () => { const c = escena.centro(); pegar(c.x + alAzar(-150, 150), c.y + alAzar(-120, 130)); };
 addEventListener("resize", medir); new ResizeObserver(medir).observe($("#foro"));
-armarPanel(); medir(); rehacer(); pintarPanel(); revisarUltimo(); requestAnimationFrame(cuadro);
+if (!esTema()) parte = ["bola"];
+armarPanel(); medir(); rehacer(); pintarPanel(); revisarUltimo(); requestAnimationFrame(cuadro); setTimeout(() => sonido.preparar(cancion), 600);
 document.fonts?.load("60px Chicle").catch(() => {});

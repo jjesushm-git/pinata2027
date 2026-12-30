@@ -1,7 +1,7 @@
 // Arma el video: repite el juego golpe por golpe, enseña las capturas y cierra con el 2027 y la dirección.
 import { limitar, suave, rebote, lienzo } from "./base.js";
-import { Escena, REVIENTA, letrero, ANCHO_ESC as W, ALTO_ESC as H } from "./escena.js";
-import { pistaVideo, HZ } from "./sonido.js?v=4";
+import { Escena, REVIENTA, letrero, ANCHO_ESC as W, ALTO_ESC as H } from "./escena.js?v=5";
+import { pedirPista, HZ } from "./sonido.js?v=5";
 
 const CPS = 30, ENTRADA = 2, CADA = 1;
 
@@ -91,7 +91,7 @@ async function grabando(guion, audio, avisar, cancelado) {
 }
 
 export async function hacerVideo(datos, avisar = () => {}, cancelado = () => false) {
-  const T = tiempos(datos.golpes.length), audio = pistaVideo(T.dur, T.golpes, T.nuevo);
+  const T = tiempos(datos.golpes.length), audio = await pedirPista("video", T.dur, T.golpes, T.nuevo, datos.cancion);
   try { return await porCuadros(new Guion(datos), audio, avisar, cancelado); }
   catch (e) { if (cancelado()) throw e; console.warn("cuadro por cuadro no se pudo:", e); return grabando(new Guion(datos), audio, avisar, cancelado); }
 }

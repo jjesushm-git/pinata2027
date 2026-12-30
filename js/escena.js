@@ -230,7 +230,7 @@ export class Escena {
   }
   cohete(r) {
     const col = claro(r.uno(["#ffc21a", "#ff5fa2", "#38d6c4", "#ff7a1a", "#fff3d6", "#7fd1ff", ...this.colores]), 0.25), n = r.entero(22, 34), f = r.entre(130, 230);
-    this.cohetes.push({ x: r.entre(60, 660), y: r.entre(150, 640), t: 0, col, ps: Array.from({ length: n }, (_, k) => [(k * TAU) / n + r.entre(-0.05, 0.05), f * r.entre(0.82, 1.08), k % 3 === 0 ? 0.55 : 1]) });
+    this.cohetes.push({ x: r.entre(60, 660), y: r.entre(150, 640), t: -0.62, x0: r.entre(200, 520), col, ps: Array.from({ length: n }, (_, k) => [(k * TAU) / n + r.entre(-0.05, 0.05), f * r.entre(0.82, 1.08), k % 3 === 0 ? 0.55 : 1]) });
   }
 
   // region: qué parte del escenario se ve; el que llama ya puso la escala.
@@ -317,6 +317,10 @@ export class Escena {
   dibujarCohetes(c) {
     c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round";
     for (const f of this.cohetes) {
+      if (f.t < 0) { // va subiendo y serpenteando
+        const k = 1 + f.t / 0.62; for (let i = 0; i < 9; i++) { const q = k - i * 0.035; if (q < 0) break; const e = 1 - (1 - q) ** 2, x = mezclar(f.x0, f.x, e) + Math.sin(q * 34) * 9 * (1 - q * 0.6), y = mezclar(1060, f.y, e); c.globalAlpha = 0.95 - i * 0.1; c.fillStyle = i ? f.col : "#fffbe6"; c.beginPath(); c.arc(x, y, i ? 5.5 - i * 0.5 : 6.5, 0, TAU); c.fill(); }
+        continue;
+      }
       const k = 1 - Math.exp(-f.t * 3.4), a = limitar(1.5 - f.t, 0, 1), cae = f.t * f.t * 46; c.strokeStyle = f.col; c.globalAlpha = a; c.lineWidth = 4.5; c.beginPath();
       for (const [an, v, m] of f.ps) { const l = v * k * m, l0 = v * Math.max(0, 1 - Math.exp(-(f.t - 0.13) * 3.4)) * m; c.moveTo(f.x + Math.cos(an) * l0, f.y + Math.sin(an) * l0 + cae * 0.8); c.lineTo(f.x + Math.cos(an) * l, f.y + Math.sin(an) * l + cae); } c.stroke();
       if (f.t < 0.2) { c.globalAlpha = 1 - f.t * 5; c.fillStyle = "#fff"; c.beginPath(); c.arc(f.x, f.y, 30, 0, TAU); c.fill(); }

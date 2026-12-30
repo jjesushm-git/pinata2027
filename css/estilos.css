@@ -45,22 +45,26 @@ body:not([data-modo="editar"]) #panel { transform: translateY(110%); visibility:
   -webkit-mask: radial-gradient(circle at 50% 8px, #000 7.4px, #0000 8px) 0 0/12px 16px, linear-gradient(#000 0 0) 0 100%/100% 9px no-repeat; mask: radial-gradient(circle at 50% 8px, #000 7.4px, #0000 8px) 0 0/12px 16px, linear-gradient(#000 0 0) 0 100%/100% 9px no-repeat; }
 
 .pestanas { display: flex; padding: 0 .75rem; gap: .25rem; }
-.pestanas button { flex: 1; min-height: 44px; font: 400 1.45rem/1 Chicle, Rubik, sans-serif; border-bottom: 4px solid var(--papel2); color: #7a4a4e; }
+.pestanas button { flex: 1; min-height: 44px; font: 400 1.35rem/1 Chicle, Rubik, sans-serif; border-bottom: 4px solid var(--papel2); color: #7a4a4e; }
 .pestanas [aria-selected="true"] { color: var(--rosa); border-color: var(--rosa); }
-.hojas { height: 216px; overflow-y: auto; }
-#p-colores { display: grid; gap: .6rem; }
+.hojas { height: 236px; overflow-y: auto; }
+#p-colores { display: grid; gap: .45rem; }
 .fila { display: flex; gap: .5rem; overflow-x: auto; padding: .15rem .75rem .3rem; scrollbar-width: none; }
 .fila::-webkit-scrollbar { display: none; }
 #paletas button { flex: none; min-height: 44px; display: flex; align-items: center; gap: .5rem; padding: 0 .8rem 0 .5rem; background: var(--papel2); border-radius: 8px; font-weight: 600; font-size: .92rem; }
 #paletas i { display: flex; border-radius: 4px; overflow: hidden; }
 #paletas b { width: 9px; height: 26px; }
 #paletas [aria-pressed="true"], .muestras [aria-pressed="true"], #cantidad [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--rosa); }
-#partes { display: flex; justify-content: space-between; padding: 0 .75rem; gap: .25rem; }
-#partes div { display: grid; justify-items: center; gap: .1rem; font-size: .82rem; font-weight: 600; }
+#partes { display: flex; justify-content: space-between; padding: 0 .5rem; }
+#partes div { display: grid; justify-items: center; border-radius: 10px; padding: 0 .15rem; }
+#partes div.elegida { background: var(--papel2); }
 #partes span { display: flex; }
-#partes button { width: 40px; height: 44px; display: grid; place-items: center; }
-#partes button i { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(58,16,38,.4); }
-#partes [aria-pressed="true"] i { border: 3px solid var(--papel); box-shadow: 0 0 0 3px var(--tinta); }
+#partes span button { width: 31px; height: 40px; display: grid; place-items: center; }
+#partes span button i { width: 25px; height: 25px; border-radius: 50%; border: 2px solid rgba(58,16,38,.4); }
+#partes div > button { min-height: 34px; padding: 0 .35rem; font-size: .88rem; font-weight: 600; }
+#partes .elegida > button { color: var(--rosa); font-weight: 700; }
+#que-pinto { padding: 0 .75rem; font-size: .84rem; }
+#partes span [aria-pressed="true"] i { border: 3px solid var(--papel); box-shadow: 0 0 0 3px var(--tinta); }
 #colores { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; padding: 0 .75rem; }
 #colores button, #colores label { height: 34px; border-radius: 5px; position: relative; border: 1px solid rgba(58,16,38,.25); }
 #colores [aria-pressed="true"]::after { content: ""; position: absolute; inset: 4px; border: 3px solid #fff; border-radius: 3px; box-shadow: 0 0 0 1.5px var(--tinta); }
@@ -71,6 +75,14 @@ body:not([data-modo="editar"]) #panel { transform: translateY(110%); visibility:
 .muestras canvas { width: 100%; height: 68px; display: block; }
 #p-picos { display: grid; gap: .5rem; }
 #p-picos .muestras canvas { height: 46px; }
+#canciones { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; padding: 0 .75rem .3rem; }
+#canciones h3 { grid-column: 1 / -1; font-size: 1.2rem; margin-top: .25rem; }
+#canciones button { min-height: 52px; text-align: left; background: var(--papel2); border-radius: 8px; padding: .3rem .6rem; display: grid; align-content: center; }
+#canciones small { font-size: .76rem; line-height: 1.2; }
+#canciones b { font-weight: 700; font-size: .92rem; line-height: 1.2; }
+#canciones [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--rosa); }
+#canciones .sonando { background: repeating-linear-gradient(115deg, #fbe3b0 0 12px, #ffd3e4 12px 24px); background-size: 200% 100%; animation: marcha 1.6s linear infinite; }
+@keyframes marcha { to { background-position: -53px 0; } }
 #cantidad { display: flex; gap: .5rem; padding: .1rem .75rem 0; }
 #cantidad button { flex: 1; min-height: 44px; background: var(--papel2); border-radius: 8px; font-weight: 600; }
 .acciones { display: flex; gap: .6rem; padding: 0 .75rem; }
@@ -106,7 +118,7 @@ body:not([data-modo="editar"]) #panel { transform: translateY(110%); visibility:
 #recado { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 4.2rem); transform: translateX(-50%); width: max-content; max-width: 88vw; background: var(--tinta); color: var(--papel); padding: .7rem 1rem; border-radius: 10px; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity .2s; z-index: 5; }
 #recado.ver { opacity: 1; visibility: visible; }
 
-@media (max-height: 640px) and (max-width: 899px) { .hojas { height: 168px; } #panel { gap: .4rem; padding-top: .3rem; } .fuerte, .suave { min-height: 46px; } }
+@media (max-height: 640px) and (max-width: 899px) { .hojas { height: 190px; } #panel { gap: .4rem; padding-top: .3rem; } .fuerte, .suave { min-height: 46px; } }
 @media (min-width: 900px) {
   #foro { right: 420px; }
   #panel, #final { left: auto; width: 420px; top: 0; max-height: none; }
