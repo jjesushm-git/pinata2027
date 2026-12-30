@@ -86,7 +86,7 @@ let relojPista = 0;
 function pista(t, seg = 0) { const p = $("#pista"); clearTimeout(relojPista); p.textContent = t; p.classList.toggle("ver", !!t); if (seg) relojPista = setTimeout(() => p.classList.remove("ver"), seg * 1000); }
 function ponerModo(m) { modo = document.body.dataset.modo = m; if (m !== "jugar") pista(""); }
 function empezar() {
-  vuelta++; sonido.despertar(); sonido.preparar(); sonido.callar(); $("#final").hidden = true; $("#video").pause(); $("#tira").replaceChildren();
+  vuelta++; sonido.despertar(); sonido.preparar(); sonido.callar(); $("#recado").classList.remove("ver"); $("#final").hidden = true; $("#video").pause(); $("#tira").replaceChildren();
   juego = partido(diseno); escena.semilla = juego.semilla; escena.t = 0; escena.reiniciar(); ponerModo("jugar"); pista("¡Tócala para pegarle!"); $("#pegar").focus({ preventScroll: true });
 }
 function pegar(x, y) {
