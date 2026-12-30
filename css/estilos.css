@@ -28,7 +28,7 @@ h1, h2, h3 { font-family: Chicle, Rubik, sans-serif; font-weight: 400; line-heig
 #pista { position: absolute; left: 50%; bottom: 17%; transform: translate(-50%, 0) rotate(-1.5deg); font: 400 1.9rem/1 Chicle, Rubik, sans-serif; color: var(--tinta); background: var(--papel); padding: .5rem 1.1rem .55rem; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .25s; }
 #pista.ver { opacity: 1; }
 .visto-teclado { position: absolute; left: 50%; top: 5rem; transform: translateX(-50%); background: var(--papel); padding: .5rem 1rem; border-radius: 8px; }
-.visto-teclado:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.visto-teclado:not(:focus-visible), body:not([data-modo="jugar"]) .visto-teclado { opacity: 0; pointer-events: none; }
 #tira { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + .75rem); display: flex; justify-content: center; list-style: none; padding: 0 .5rem; pointer-events: none; }
 #tira li { width: 48px; margin: 0 -3px; padding: 3px 3px 9px; background: #fffaf0; rotate: -4deg; animation: caer .3s cubic-bezier(.3,1.6,.5,1) both; }
 #tira li:nth-child(even) { rotate: 5deg; }
@@ -47,7 +47,7 @@ body:not([data-modo="editar"]) #panel { transform: translateY(110%); visibility:
 .pestanas { display: flex; padding: 0 .75rem; gap: .25rem; }
 .pestanas button { flex: 1; min-height: 44px; font: 400 1.45rem/1 Chicle, Rubik, sans-serif; border-bottom: 4px solid var(--papel2); color: #7a4a4e; }
 .pestanas [aria-selected="true"] { color: var(--rosa); border-color: var(--rosa); }
-.hojas { height: 206px; overflow-y: auto; }
+.hojas { height: 216px; overflow-y: auto; }
 #p-colores { display: grid; gap: .6rem; }
 .fila { display: flex; gap: .5rem; overflow-x: auto; padding: .15rem .75rem .3rem; scrollbar-width: none; }
 .fila::-webkit-scrollbar { display: none; }
