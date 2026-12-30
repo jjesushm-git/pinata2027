@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rompe tu piñata 2026</title>
+<meta name="description" content="Decora tu piñata del 2026, rómpela a palazos y comparte tu video de feliz año nuevo 2027.">
+<meta name="theme-color" content="#081a35">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rompe tu piñata 2026">
+<meta property="og:description" content="Decórala, rómpela a palazos y comparte tu video de feliz año nuevo 2027.">
+<meta property="og:image" content="https://jjesushm-git.github.io/pinata2027/vista.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fuentes/chicle.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/estilos.css">
+<script type="importmap">{"imports":{"mediabunny":"./vendor/mediabunny.min.js"}}</script>
+</head>
+<body data-modo="editar">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sonido" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none"/><path class="off" d="m16 9 5 6m0-6-5 6" fill="none"/></symbol>
+  <symbol id="i-dado" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none"/><circle cx="8.8" cy="8.8" r="1.4"/><circle cx="15.2" cy="15.2" r="1.4"/><circle cx="12" cy="12" r="1.4"/></symbol>
+  <symbol id="i-volver" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7" fill="none"/></symbol>
+  <symbol id="i-compartir" viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4M6 11H5v9h14v-9h-1" fill="none"/></symbol>
+  <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" fill="none"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none"/></symbol>
+</svg>
+
+<main id="app">
+  <section id="foro" aria-label="Tu piñata">
+    <canvas id="lienzo"></canvas>
+    <header id="arriba">
+      <button class="redondo" id="volver" aria-label="Volver a decorar"><svg><use href="#i-volver"/></svg></button>
+      <h1>Rompe tu 2026</h1>
+      <button class="redondo" id="sonido" aria-label="Sonido" aria-pressed="true"><svg><use href="#i-sonido"/></svg></button>
+    </header>
+    <p id="pista" role="status"></p>
+    <button id="pegar" class="visto-teclado">Pegarle a la piñata</button>
+    <ol id="tira" aria-label="Capturas de cada golpe"></ol>
+  </section>
+
+  <section id="panel" aria-label="Decora tu piñata">
+    <div class="flecos" aria-hidden="true"></div>
+    <div class="pestanas" role="tablist">
+      <button role="tab" id="t-colores" aria-controls="p-colores" aria-selected="true">Colores</button>
+      <button role="tab" id="t-picos" aria-controls="p-picos" aria-selected="false" tabindex="-1">Picos</button>
+      <button role="tab" id="t-numeros" aria-controls="p-numeros" aria-selected="false" tabindex="-1">Números</button>
+    </div>
+    <div class="hojas">
+      <div role="tabpanel" id="p-colores" aria-labelledby="t-colores">
+        <div id="paletas" class="fila"></div>
+        <div id="partes"></div>
+        <div id="colores"></div>
+      </div>
+      <div role="tabpanel" id="p-picos" aria-labelledby="t-picos" hidden>
+        <div id="cantidad" role="group" aria-label="Cuántos picos"></div>
+        <div id="estilos-pico" class="muestras"></div>
+      </div>
+      <div role="tabpanel" id="p-numeros" aria-labelledby="t-numeros" hidden>
+        <div id="estilos-numero" class="muestras"></div>
+      </div>
+    </div>
+    <div class="acciones">
+      <button id="sorpresa" class="suave" aria-label="Decorarla al azar"><svg><use href="#i-dado"/></svg></button>
+      <button id="romper" class="fuerte">¡A romperla!</button>
+    </div>
+    <button id="ver-ultimo" class="enlace" hidden>Ver mi último video</button>
+  </section>
+
+  <section id="final" aria-label="Tu video" hidden>
+    <div class="flecos" aria-hidden="true"></div>
+    <button class="redondo cerrar" id="cerrar-final" aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button>
+    <h2 id="titulo-final">¡Feliz año nuevo 2027!</h2>
+    <div id="armando" role="status"><p>Armando tu video…</p><div class="barra"><i></i></div></div>
+    <video id="video" playsinline controls loop hidden></video>
+    <p id="aviso" hidden></p>
+    <div class="botones">
+      <button id="compartir" class="fuerte" disabled><svg><use href="#i-compartir"/></svg>Compartir video</button>
+      <button id="bajar" class="suave" disabled><svg><use href="#i-bajar"/></svg>Descargar</button>
+      <button id="enlace" class="suave">Mandar solo la página</button>
+    </div>
+    <h3>Tus golpes</h3>
+    <ul id="album"></ul>
+    <div class="botones"><button id="otra" class="suave">Romper otra igual</button><button id="editar" class="suave">Decorar una nueva</button></div>
+  </section>
+
+  <dialog id="foto"><img alt=""><div class="botones"><button id="foto-compartir" class="fuerte">Compartir foto</button><button id="foto-bajar" class="suave">Descargar</button><button id="foto-cerrar" class="suave">Cerrar</button></div></dialog>
+  <div id="recado" role="status"></div>
+</main>
+<noscript>Para romper la piñata hay que tener JavaScript encendido.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
