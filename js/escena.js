@@ -1,10 +1,11 @@
 // La fiesta: patio, piñata colgada, palazos, dulces y cohetes. Todo en un escenario de 720 × 1280.
 // Con el mismo diseño, la misma semilla y los mismos golpes sale siempre igual; por eso el video repite el juego.
 import { TAU, azar, lienzo, mezclar, limitar, suave, rebote, claro, oscuro, alfa, variar } from "./base.js";
-import { R, PASO_NUM, hacerPiezas, coloresDe, poner } from "./pinata.js";
+import { coloresDe, poner } from "./pinata.js?v=6";
+import { hacerPiezas } from "./figuras.js?v=6";
 
 export const ANCHO_ESC = 720, ALTO_ESC = 1280;
-const CUERDA_X = 360, CUERDA_Y = -170, LARGO = 720, PISO = 1090, HUNDIDO = 16;
+const CUERDA_X = 360, CUERDA_Y = -170, LARGO = 720, PISO = 1090;
 export const REVIENTA = 0.34; // el último golpe se congela este rato y luego truena
 const GRITOS = ["¡ZAS!", "¡PUM!", "¡CUAS!", "¡TOMA!", "¡MOLES!", "¡PAZ!", "¡CRACK!"];
 const FONDO = { x: -520, y: -280, w: 1760, h: 1880 };
@@ -89,6 +90,10 @@ function hacerDulces() {
   l.push(uno(26, (x) => { x.strokeStyle = "#f4ead2"; x.lineWidth = 4; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, 24); x.stroke(); x.fillStyle = "#e6157f"; x.beginPath(); x.arc(0, -8, 14, 0, TAU); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath(); for (let k = 0; k < 40; k++) { const a = k * 0.3, q = k * 0.31; x.lineTo(Math.cos(a) * q, -8 + Math.sin(a) * q); } x.stroke(); }));
   l.push(uno(26, (x) => { x.fillStyle = "#6ea13a"; x.beginPath(); x.ellipse(5, -19, 8, 4, 0.4, 0, TAU); x.fill(); for (const [a, b] of [[-10, -9], [0, -11], [10, -9], [-6, 0], [5, 0], [0, 10]]) { x.fillStyle = "#9fc456"; x.beginPath(); x.arc(a, b, 7.4, 0, TAU); x.fill(); x.strokeStyle = "#6f9433"; x.lineWidth = 1; x.stroke(); brillo(x, a - 2, b - 3, 2.4); } }));
   l.push(uno(20, (x) => { x.fillStyle = "#e9a51e"; x.beginPath(); x.arc(0, 0, 13, 0, TAU); x.fill(); x.fillStyle = "#7a4a12"; x.beginPath(); x.arc(4, 6, 2.6, 0, TAU); x.fill(); brillo(x, -5, -6, 3.6); }));
+  // 10: uva sola, 11: moneda, 12: avioncito de papel
+  l.push(uno(18, (x) => { const g = x.createRadialGradient(-4, -5, 1, 0, 0, 13); g.addColorStop(0, "#efffc4"); g.addColorStop(0.5, "#9fc456"); g.addColorStop(1, "#5f8a2c"); x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, 12, 13.5, 0, 0, TAU); x.fill(); x.strokeStyle = "#7a4b24"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -13); x.lineTo(2, -17); x.stroke(); }));
+  l.push(uno(20, (x) => { x.fillStyle = "#b57a12"; x.beginPath(); x.arc(0, 1.5, 15, 0, TAU); x.fill(); x.fillStyle = "#ffcf3f"; x.beginPath(); x.arc(0, 0, 15, 0, TAU); x.fill(); x.strokeStyle = "#d8991c"; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 11, 0, TAU); x.stroke(); x.fillStyle = "#a86c0c"; x.font = "700 17px Rubik, sans-serif"; x.textAlign = "center"; x.fillText("$", 0, 6); brillo(x, -6, -8, 3); }));
+  l.push(uno(24, (x) => { x.fillStyle = "#fffaf0"; x.beginPath(); x.moveTo(22, -4); x.lineTo(-20, -15); x.lineTo(-8, 1); x.fill(); x.fillStyle = "#d9e6ee"; x.beginPath(); x.moveTo(22, -4); x.lineTo(-8, 1); x.lineTo(-10, 14); x.fill(); x.fillStyle = "#b4c9d6"; x.beginPath(); x.moveTo(22, -4); x.lineTo(-3, 4); x.lineTo(-10, 14); x.fill(); }));
   return l;
 }
 let dulces = null;
@@ -104,97 +109,108 @@ export class Escena {
     this.reiniciar();
   }
   usar(diseno, piezas, fondo, esc) {
-    this.d = diseno; this.p = piezas || hacerPiezas(diseno, esc); this.fondo = fondo || hacerFondo(diseno); this.colores = coloresDe(diseno);
-    if (this.picos && this.picos.length !== this.p.angulos.length) this.reiniciar();
-    if (this.hoyos?.length) this.danar();
+    this.d = diseno; const antes = this.p; this.p = piezas || hacerPiezas(diseno, esc); this.fondo = fondo || hacerFondo(diseno); this.colores = coloresDe(diseno);
+    if (antes && (antes.figura !== this.p.figura || antes.partes.length !== this.p.partes.length)) this.reiniciar(); else this.cuerpos?.forEach((q, i) => q.hoyos.length && this.danar(i));
   }
   reiniciar() {
     this.r = azar(this.semilla); this.th = 0; this.om = 0; this.gi = 0; this.gv = 0;
-    this.picos = this.p.angulos.map((a) => ({ a, puesto: true, flojo: 0, vence: 0, cuelga: 0, cv: 0 }));
+    this.partes = this.p.partes.map(() => ({ puesto: true, flojo: 0, vence: 0, flojoA: 0, cuelga: 0, cv: 0 }));
+    this.cuerpos = this.p.cuerpos.map(() => ({ puesto: true, hoyos: [], danada: null, g: 0, v: 0, m: 0 }));
     this.nums = [0, 1, 2, 3].map(() => ({ g: 0, v: 0, m: 0, y: 0 }));
-    this.hoyos = []; this.sueltos = []; this.papel = []; this.cohetes = []; this.palo = null; this.rota = 0; this.golpes = 0; this.destello = 0; this.temblor = 0; this.danada = null;
+    this.sueltos = []; this.papel = []; this.cohetes = []; this.palo = null; this.rota = 0; this.golpes = 0; this.destello = 0; this.temblor = 0;
     this.proxCohete = 0; this.finT = -1;
     this.pausa = 0; this.imp = 9; this.ultimo = null; this.fotoEn = -1; this.tocaFoto = false; this.grito = "";
   }
   centro() { const a = this.th + 0.024 * Math.sin(this.t * 1.9); return { x: CUERDA_X + Math.sin(a) * LARGO, y: CUERDA_Y + Math.cos(a) * LARGO, a: -a * 0.9 + this.gi }; }
   aLocal(x, y) { const c = this.centro(), dx = x - c.x, dy = y - c.y, k = Math.cos(-c.a), s = Math.sin(-c.a); return [dx * k - dy * s, dx * s + dy * k]; }
-  toca(x, y) { const [a, b] = this.aLocal(x, y); return !this.rota && Math.hypot(a, b) < R + this.p.est.largo + 50; }
+  toca(x, y) { const [a, b] = this.aLocal(x, y); return !this.rota && Math.hypot(a, b) < this.p.alcance; }
 
   // Levanta el palo; el golpe llega 0.1 s después.
   alzarPalo(x, y, lado) { this.palo = { x, y, lado, t: 0 }; }
 
   // Decide qué se rompe con este golpe (se guarda para poder repetirlo en el video).
   planearGolpe(x, y, ultimo) {
-    const [lx, ly] = this.aLocal(x, y), r = azar((this.semilla * 31 + this.golpes * 977 + 5) >>> 0), ang = Math.atan2(ly, lx), g = { x, y, lado: lx < 0 ? 1 : -1, ultimo: !!ultimo, semilla: r.entero(1, 1e9), pico: -1, cae: false };
-    const puestos = this.picos.map((p, i) => ({ i, p, d: Math.abs(Math.atan2(Math.sin(p.a - ang), Math.cos(p.a - ang))) })).filter((q) => q.p.puesto).sort((a, b) => a.d - b.d);
-    if (puestos.length > 2) { g.pico = puestos[0].i; g.cae = puestos[0].p.flojo > 0 || r() < 0.62; }
-    let ha = ang + r.entre(-0.4, 0.4), hy = Math.sin(ha); if (Math.abs(hy) < 0.62) { const s = hy < 0 || (hy === 0 && r() < 0.5) ? -1 : 1; ha = Math.atan2(s * r.entre(0.72, 0.95), Math.cos(ha) >= 0 ? r.entre(0.2, 0.8) : -r.entre(0.2, 0.8)); }
-    const q = R * r.entre(0.66, 0.78); g.hoyo = { x: Math.cos(ha) * q, y: Math.sin(ha) * q, r: r.entre(24, 36), s: r.entero(1, 1e9) };
+    const [lx, ly] = this.aLocal(x, y), r = azar((this.semilla * 31 + this.golpes * 977 + 5) >>> 0), P = this.p, lejos = (a, b) => Math.hypot(a - lx, b - ly);
+    const g = { x, y, lado: lx < 0 ? 1 : -1, ultimo: !!ultimo, semilla: r.entero(1, 1e9), caen: [], aflojan: [], cuerpo: 0, cuerpoCae: -1 };
+    const puestas = P.partes.map((q, i) => ({ i, d: lejos(q.x + Math.cos(q.a) * q.cm, q.y + Math.sin(q.a) * q.cm) })).filter((q) => this.partes[q.i].puesto).sort((a, b) => a.d - b.d);
+    let libres = puestas.length - P.minimo;
+    for (const q of puestas.slice(0, P.porGolpe || 1)) { if (libres <= 0) break; if (this.partes[q.i].flojo || r() < 0.62) { g.caen.push(q.i); libres--; } else g.aflojan.push(q.i); }
+    const vivos = P.cuerpos.map((q, i) => ({ q, i, d: lejos(q.x, q.y) })).filter((c) => this.cuerpos[c.i].puesto).sort((a, b) => a.d - b.d), c = vivos[0], ya = this.cuerpos[c.i].hoyos; g.cuerpo = c.i;
+    if (c.q.cae && ya.length >= 1 && vivos.length > P.minCuerpos && r() < 0.75) g.cuerpoCae = c.i;
+    const sitio = c.q.puntos.map(([a, b]) => ({ a, b, d: lejos(c.q.x + a, c.q.y + b) * r.entre(0.75, 1.25) + ya.reduce((t, h) => t + Math.max(0, 90 - Math.hypot(h.x - a, h.y - b)) * 4, 0) })).sort((a, b) => a.d - b.d)[0];
+    g.hoyo = { x: sitio.a + r.entre(-8, 8), y: sitio.b + r.entre(-8, 8), r: r.entre(24, 36), s: r.entero(1, 1e9) };
     return g;
   }
 
   golpear(g) {
     const r = azar(g.semilla), c = this.centro(), k = Math.cos(c.a), s = Math.sin(c.a), mundo = (x, y) => [c.x + x * k - y * s, c.y + x * s + y * k];
     this.golpes++; this.om += g.lado * r.entre(0.66, 0.84); this.gv += g.lado * r.entre(3.2, 4.6); this.temblor = 1; this.destello = 1; this.golpeEn = { x: g.x, y: g.y, a: r() * TAU };
-    for (const p of this.picos) p.cv += -g.lado * r.entre(5, 10);
+    for (const p of this.partes) p.cv += -g.lado * r.entre(5, 10);
+    const qc = this.p.cuerpos[g.cuerpo], ec = this.cuerpos[g.cuerpo];
     this.imp = 0; this.golpeLado = g.lado; this.pausa = g.ultimo ? REVIENTA : 0.085; this.fotoEn = g.ultimo ? REVIENTA + 0.13 : 0.1; this.lineas = r.entero(1, 1e6);
     this.grito = g.ultimo ? "" : GRITOS[(this.semilla + this.golpes * 3) % GRITOS.length];
-    if (g.ultimo) { this.hoyos.push({ ...g.hoyo }); this.danar(); this.ultimo = { r, c, mundo }; return; }
-    this.hoyos.forEach((h) => (h.r *= 1.13)); this.hoyos.push({ ...g.hoyo }); this.danar();
-    const [hx, hy] = mundo(g.hoyo.x, g.hoyo.y);
+    if (g.ultimo) { ec.hoyos.push({ ...g.hoyo }); this.danar(g.cuerpo); this.ultimo = { r, c, mundo }; return; }
+    ec.hoyos.forEach((h) => (h.r *= 1.13)); ec.hoyos.push({ ...g.hoyo }); this.danar(g.cuerpo);
+    if (qc.cae) { ec.m = limitar(ec.m + g.lado * r.entre(0.1, 0.22), -0.4, 0.4); this.cuerpos.forEach((q) => (q.v += g.lado * r.entre(0.6, 2.4))); }
+    const [hx, hy] = mundo(qc.x + g.hoyo.x, qc.y + g.hoyo.y);
     this.tirarPapel(r, 30, hx, hy, 420); this.tirarPapel(r, 16, g.x, g.y, 340);
     this.tirarDulces(r, r.entero(2, 4), hx, hy, 260);
-    if (g.pico >= 0) {
-      const p = this.picos[g.pico];
-      if (g.cae) this.soltarPico(r, g.pico, mundo, c, 1); else { p.flojo = 1; p.vence = (Math.cos(p.a) >= 0 ? 1 : -1) * r.entre(0.3, 0.5); }
-    }
+    for (const i of g.caen) this.soltarParte(r, i, mundo, c, 1);
+    for (const i of g.aflojan) { const p = this.partes[i]; p.flojo = 1; p.vence = (Math.cos(this.p.partes[i].a) >= 0 ? 1 : -1) * r.entre(0.3, 0.5); }
+    if (g.cuerpoCae >= 0) { ec.puesto = false; const [x, y] = mundo(qc.x, qc.y); this.sueltos.push({ tipo: "cuerpo", i: g.cuerpo, x, y, vx: Math.sign(qc.x) * r.entre(60, 200), vy: -r.entre(160, 280), a: c.a + ec.g, va: r.entre(-3, 3), piso: r.entre(PISO + 10, PISO + 60), b: 0.22 }); this.tirarPapel(r, 26, x, y, 340); }
+    if (this.p.burbujas) this.tirarBurbujas(r, 9, hx, hy);
     const n = this.nums[r.entero(0, 3)]; n.m = limitar(n.m + (r() < 0.5 ? -1 : 1) * r.entre(0.16, 0.34), -0.6, 0.6); n.y += r.entre(3, 9);
     for (const q of this.nums) q.v += g.lado * r.entre(1, 4);
   }
 
-  soltarPico(r, i, mundo, c, f) {
-    const p = this.picos[i]; p.puesto = false; const l = R + this.p.est.largo * 0.35, [x, y] = mundo(Math.cos(p.a) * l, Math.sin(p.a) * l), a = p.a + c.a;
-    this.sueltos.push({ tipo: "pico", i, x, y, vx: Math.cos(a) * 260 * f + r.entre(-60, 60), vy: Math.sin(a) * 240 * f - r.entre(180, 320), a, va: r.entre(-5, 5), piso: r.entre(PISO + 10, PISO + 90), b: 0.25, reposo: r() < 0.5 ? 0.12 : Math.PI - 0.12 });
+  soltarParte(r, i, mundo, c, f) {
+    const q = this.p.partes[i], p = this.partes[i]; p.puesto = false; const [x, y] = mundo(q.x + Math.cos(q.a) * q.cm, q.y + Math.sin(q.a) * q.cm), haciaFuera = Math.atan2(q.y + Math.sin(q.a) * q.cm, q.x + Math.cos(q.a) * q.cm) + c.a, a = (q.quieta ? 0 : q.a) + c.a;
+    this.sueltos.push({ tipo: "parte", i, x, y, vx: Math.cos(haciaFuera) * 260 * f + r.entre(-60, 60), vy: Math.sin(haciaFuera) * 240 * f - r.entre(180, 320), a, va: r.entre(-5, 5), piso: r.entre(PISO + 10, PISO + 90), b: 0.25, reposo: q.boca ? (r() < 0.5 ? 0.12 : Math.PI - 0.12) : undefined });
     this.tirarPapel(r, 12, x, y, 260);
   }
+  tirarBurbujas(r, n, x, y) { for (let k = 0; k < n; k++) this.papel.push({ burbuja: true, x: x + r.entre(-90, 90), y: y + r.entre(-60, 60), vx: r.entre(-60, 60), vy: -r.entre(60, 220), a: 0, va: 0, w: r.entre(7, 24), h: 0, f: r() * TAU, vida: r.entre(1.6, 4), piso: 9999 }); }
   tirarPapel(r, n, x, y, f) {
     for (let k = 0; k < n; k++) { const a = r() * TAU, v = f * r.entre(0.25, 1.15); this.papel.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - f * 0.45, a: r() * TAU, va: r.entre(-9, 9), w: r.entre(6, 11), h: r.entre(14, 28), c: variar(r.uno(this.colores), r, 0.12), f: r() * TAU, vida: r.entre(1.8, 3.6), piso: r.entre(PISO - 10, PISO + 170) }); }
     if (this.papel.length > 420) this.papel.splice(0, this.papel.length - 420);
   }
   tirarDulces(r, n, x, y, f) {
-    for (let k = 0; k < n; k++) { const a = r() * TAU, v = f * r.entre(0.3, 1.2); this.sueltos.push({ tipo: "dulce", i: r.entero(0, dulces.length - 1), x: x + r.entre(-20, 20), y: y + r.entre(-20, 20), vx: Math.cos(a) * v, vy: Math.sin(a) * v - f * 0.5, a: r() * TAU, va: r.entre(-9, 9), piso: r.entre(PISO, PISO + 150), b: r.entre(0.28, 0.5), e: r.entre(0.95, 1.3) }); }
+    for (let k = 0; k < n; k++) { const a = r() * TAU, v = f * r.entre(0.3, 1.2); this.sueltos.push({ tipo: "dulce", i: this.p.relleno ? r.uno(this.p.relleno) : r.entero(0, 9), x: x + r.entre(-20, 20), y: y + r.entre(-20, 20), vx: Math.cos(a) * v, vy: Math.sin(a) * v - f * 0.5, a: r() * TAU, va: r.entre(-9, 9), piso: r.entre(PISO, PISO + 150), b: r.entre(0.28, 0.5), e: r.entre(0.95, 1.3) }); }
   }
 
   romper({ r, c, mundo }) {
     this.ultimo = null; this.rota = 1; this.finT = 0; this.imp = 0; this.temblor = 1.6; this.destello = 1; this.grito = "¡PÁCATELAS!"; this.golpeEn = { x: c.x, y: c.y, a: 0.3 };
-    this.picos.forEach((p, i) => p.puesto && this.soltarPico(r, i, mundo, c, 1.9));
-    // pedazos de la bola: gajos con orilla rota
-    const n = 8, cen = [r.entre(-16, 16), r.entre(-16, 16)], bor = Array.from({ length: n }, (_, k) => { const a = ((k + r.entre(-0.25, 0.25)) * TAU) / n; return a; });
+    this.partes.forEach((p, i) => p.puesto && this.soltarParte(r, i, mundo, c, 1.9));
+    const vivos = this.cuerpos.map((q, i) => i).filter((i) => this.cuerpos[i].puesto), n = Math.max(3, Math.round(8 / vivos.length));
+    for (const i of vivos) this.partir(r, i, n, mundo, c);
+    this.p.numeros.forEach((q, k) => { const [x, y] = mundo(q.x, q.y); this.sueltos.push({ tipo: "numero", i: k, x, y, vx: (k - 1.5) * 150 + r.entre(-40, 40), vy: -r.entre(330, 560), a: c.a, va: r.entre(-7, 7), piso: r.entre(PISO + 30, PISO + 140), b: 0.3 }); });
+    this.tirarDulces(r, 70, c.x, c.y, 620); this.tirarPapel(r, 190, c.x, c.y, 800); if (this.p.burbujas) this.tirarBurbujas(r, 60, c.x, c.y);
+  }
+  // Hace gajos un cuerpo, con la orilla rota.
+  partir(r, i, n, mundo, c) {
+    const Q = this.p.cuerpos[i], cen = [r.entre(-16, 16), r.entre(-16, 16)], bor = Array.from({ length: n }, (_, k) => ((k + r.entre(-0.25, 0.25)) * TAU) / n), q = Q.r * 1.25, fuera = Math.atan2(Q.y, Q.x);
     bor.forEach((a, k) => {
-      const b = bor[(k + 1) % n] + (k === n - 1 ? TAU : 0), pts = [cen], q = R + 14, m = (a + b) / 2;
-      const zig = (an) => [0.35, 0.68].map((t, j) => { const l = q * t, o = (azar(Math.round((an * 1000 + 9000) % 6283) + j)() - 0.5) * 26; return [Math.cos(an) * l - Math.sin(an) * o, Math.sin(an) * l + Math.cos(an) * o]; });
+      const b = bor[(k + 1) % n] + (k === n - 1 ? TAU : 0), pts = [cen], m = (a + b) / 2;
+      const zig = (an) => [0.28, 0.54].map((t, j) => { const l = q * t, o = (azar(Math.round((an * 1000 + 9000) % 6283) + j)() - 0.5) * 26; return [Math.cos(an) * l - Math.sin(an) * o, Math.sin(an) * l + Math.cos(an) * o]; });
       pts.push(...zig(a % TAU)); for (let t = 0; t <= 5; t++) { const an = mezclar(a, b, t / 5); pts.push([Math.cos(an) * q, Math.sin(an) * q]); } pts.push(...zig(b % TAU).reverse());
-      const cx = Math.cos(m) * R * 0.6, cy = Math.sin(m) * R * 0.6, [x, y] = mundo(cx, cy), am = m + c.a;
-      this.sueltos.push({ tipo: "gajo", pts, cx, cy, x, y, vx: Math.cos(am) * r.entre(240, 470), vy: Math.sin(am) * r.entre(200, 380) - r.entre(180, 330), a: c.a, va: r.entre(-6, 6), piso: r.entre(PISO + 10, PISO + 130), b: 0.2 });
+      const cx = Math.cos(m) * Q.r * 0.6, cy = Math.sin(m) * Q.r * 0.6, [x, y] = mundo(Q.x + cx, Q.y + cy), am = m + c.a, solo = this.p.cuerpos.length === 1 ? 0 : 1;
+      this.sueltos.push({ tipo: "gajo", c: i, pts, cx, cy, x, y, vx: Math.cos(am) * r.entre(240, 470) + solo * Math.cos(fuera) * 160, vy: Math.sin(am) * r.entre(200, 380) - r.entre(180, 330) + solo * Math.sin(fuera) * 120, a: c.a, va: r.entre(-6, 6), piso: r.entre(PISO + 10, PISO + 130), b: 0.2 });
     });
-    this.nums.forEach((_, k) => { const [x, y] = mundo((k - 1.5) * PASO_NUM, 0); this.sueltos.push({ tipo: "numero", i: k, x, y, vx: (k - 1.5) * 150 + r.entre(-40, 40), vy: -r.entre(330, 560), a: c.a, va: r.entre(-7, 7), piso: r.entre(PISO + 30, PISO + 140), b: 0.3 }); });
-    this.tirarDulces(r, 70, c.x, c.y, 620); this.tirarPapel(r, 190, c.x, c.y, 800);
   }
 
-  danar() { // vuelve a dibujar la bola con sus hoyos y grietas
-    const b = this.p.bola, e = this.p.esc, c = this.danada?.width === b.c.width ? this.danada : lienzo(b.c.width, b.c.height), x = c.getContext("2d");
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, c.width, c.height); x.drawImage(b.c, 0, 0);
-    x.scale(e, e); x.translate(b.m, b.m); x.globalCompositeOperation = "source-atop"; x.lineJoin = "round"; x.lineCap = "round";
-    for (const h of this.hoyos) {
+  danar(i) { // vuelve a dibujar el cuerpo con sus hoyos y grietas
+    const Q = this.p.cuerpos[i], E = this.cuerpos[i], e = this.p.esc, c = E.danada?.width === Q.c.width && E.danada?.height === Q.c.height ? E.danada : lienzo(Q.c.width, Q.c.height), x = c.getContext("2d");
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, c.width, c.height); x.drawImage(Q.c, 0, 0);
+    x.scale(e, e); x.translate(Q.ox, Q.oy); x.globalCompositeOperation = "source-atop"; x.lineJoin = "round"; x.lineCap = "round";
+    for (const h of E.hoyos) {
       const r = azar(h.s); x.save(); x.translate(h.x, h.y);
       for (let k = 0; k < 5; k++) { let a = r() * TAU, l = h.r * 0.9, p = [[Math.cos(a) * l, Math.sin(a) * l]]; for (let q = 0; q < 3; q++) { a += r.entre(-0.4, 0.4); l += h.r * r.entre(0.35, 0.75); p.push([Math.cos(a) * l, Math.sin(a) * l]); } for (const [w, col] of [[6, "#e9cfa0"], [3, "#2b1016"]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); p.forEach((v) => x.lineTo(...v)); x.stroke(); } }
       const f = poligono(r, 13, h.r * 1.28, 0.2); x.fillStyle = "rgba(30,4,16,.35)"; x.save(); x.translate(3, 5); ruta(x, f); x.fill(); x.restore();
       x.fillStyle = "#ecd5a8"; ruta(x, f); x.fill(); x.strokeStyle = "#b98d55"; x.lineWidth = 1.5; x.stroke();
       const d = poligono(r, 12, h.r * 0.95, 0.17); x.fillStyle = "#2b1016"; ruta(x, d); x.fill(); x.save(); x.clip();
-      for (let k = 0; k < 4; k++) { const z = dulces[r.entero(0, dulces.length - 1)], w = z.w * 0.8; x.save(); x.translate(r.entre(-0.6, 0.6) * h.r, r.entre(0.05, 0.8) * h.r); x.rotate(r() * TAU); x.drawImage(z.c, -w, -w, w * 2, w * 2); x.restore(); }
+      for (let k = 0; k < 4; k++) { const z = dulces[this.p.relleno ? r.uno(this.p.relleno) : r.entero(0, 9)], w = z.w * 0.8; x.save(); x.translate(r.entre(-0.6, 0.6) * h.r, r.entre(0.05, 0.8) * h.r); x.rotate(r() * TAU); x.drawImage(z.c, -w, -w, w * 2, w * 2); x.restore(); }
       x.restore(); x.restore();
     }
-    this.danada = c;
+    E.danada = c;
   }
 
   avanzar(dt) { this.sobra = Math.min(this.sobra + dt, 0.12); while (this.sobra >= 1 / 120 - 1e-9) { this.paso(1 / 120); this.sobra -= 1 / 120; } }
@@ -207,7 +223,8 @@ export class Escena {
     this.t += h; this.om += (-11 * this.th - 0.95 * this.om) * h; this.th += this.om * h;
     this.gv += (-70 * this.gi - 4.2 * this.gv) * h; this.gi += this.gv * h;
     this.destello = Math.max(0, this.destello - h * 7); this.temblor = Math.max(0, this.temblor - h * 4);
-    for (const p of this.picos) { p.cv += (-46 * p.cuelga - 3.2 * p.cv - this.om * 9) * h; p.cuelga = limitar(p.cuelga + p.cv * h, -1.3, 1.3); p.flojoA = (p.flojoA || 0) + ((p.flojo ? p.vence : 0) - (p.flojoA || 0)) * Math.min(1, h * 9); }
+    for (const p of this.partes) { p.cv += (-46 * p.cuelga - 3.2 * p.cv - this.om * 9) * h; p.cuelga = limitar(p.cuelga + p.cv * h, -1.3, 1.3); p.flojoA += ((p.flojo ? p.vence : 0) - p.flojoA) * Math.min(1, h * 9); }
+    for (const n of this.cuerpos) { n.v += (-60 * (n.g - n.m) - 4 * n.v) * h; n.g += n.v * h; }
     for (const n of this.nums) { n.v += (-120 * (n.g - n.m) - 7 * n.v) * h; n.g += n.v * h; }
     for (const s of this.sueltos) {
       if (s.quieto) continue; s.vy += 1500 * h; s.vx *= 1 - 0.35 * h; s.x += s.vx * h; s.y += s.vy * h; s.a += s.va * h;
@@ -219,6 +236,7 @@ export class Escena {
     }
     for (let i = this.papel.length - 1; i >= 0; i--) {
       const p = this.papel[i]; p.vida -= h; if (p.vida <= 0) { this.papel.splice(i, 1); continue; } if (p.y >= p.piso) continue;
+      if (p.burbuja) { p.f += h * 5; p.vy += (-150 - p.vy) * 1.2 * h; p.x += (p.vx + Math.sin(p.f) * 40) * h; p.vx *= 1 - h; p.y += p.vy * h; continue; }
       p.f += h * 7; p.vy += 620 * h; const k = 1 - Math.min(0.9, 3.1 * h); p.vx *= k; p.vy *= k; p.x += (p.vx + Math.sin(p.f) * 46) * h; p.y += p.vy * h; p.a += p.va * h;
     }
     if (this.finT >= 0) {
@@ -247,7 +265,7 @@ export class Escena {
     if (!this.rota) { c.fillStyle = "rgba(30,6,8,.3)"; c.beginPath(); c.ellipse(ce.x, PISO + 46, 168, 24, 0, 0, TAU); c.fill(); }
     for (const s of this.sueltos) if (s.quieto) this.dibujarSuelto(c, s);
     // mecate
-    const sinPeso = this.rota ? Math.sin(this.t * 9) * 26 * Math.exp(-this.finT * 1.2) : 0, tope = this.rota ? 330 : ce.y - R * 0.86, tx = this.rota ? ce.x * 0.6 + 144 + sinPeso : ce.x + Math.sin(ce.a) * R * 0.86;
+    const sinPeso = this.rota ? Math.sin(this.t * 9) * 26 * Math.exp(-this.finT * 1.2) : 0, tope = this.rota ? 330 : ce.y - Math.cos(ce.a) * this.p.cuerda, tx = this.rota ? ce.x * 0.6 + 144 + sinPeso : ce.x + Math.sin(ce.a) * this.p.cuerda;
     for (const [w, col] of [[9, "#7d5a2b"], [6, "#e3c07c"]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(CUERDA_X, -400); c.quadraticCurveTo(CUERDA_X + sinPeso * 0.7, tope * 0.55, tx, tope); c.stroke(); }
     if (this.rota) { c.fillStyle = "#e3c07c"; c.beginPath(); c.arc(tx, tope, 9, 0, TAU); c.fill(); } else this.dibujarPinata(c, ce);
     if (this.ultimo) this.dibujarRayos(c, ce);
@@ -255,7 +273,7 @@ export class Escena {
     for (const s of this.sueltos) if (!s.quieto) this.dibujarSuelto(c, s);
     if (this.destello > 0) this.dibujarDestello(c);
     if (this.finT >= 0) this.dibujarNuevo(c, conTexto);
-    for (const p of this.papel) { c.save(); c.globalAlpha = limitar(p.vida * 2, 0, 1); c.translate(p.x, p.y); c.rotate(p.a); c.scale(1, p.y >= p.piso ? 0.5 : 0.35 + 0.65 * Math.abs(Math.cos(p.f))); c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore(); }
+    for (const p of this.papel) { if (p.burbuja) { this.dibujarBurbuja(c, p); continue; } c.save(); c.globalAlpha = limitar(p.vida * 2, 0, 1); c.translate(p.x, p.y); c.rotate(p.a); c.scale(1, p.y >= p.piso ? 0.5 : 0.35 + 0.65 * Math.abs(Math.cos(p.f))); c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore(); }
     this.dibujarGrito(c);
     c.restore();
     // cuadro de impacto: un instante en negativo
@@ -265,19 +283,37 @@ export class Escena {
     const P = this.p, e = P.esc; c.save(); c.translate(ce.x, ce.y);
     const im = this.imp, ap = this.ultimo ? 0.1 + 0.05 * Math.sin(im * 90) : im < 1.4 ? 0.24 * Math.exp(-im * 5) * Math.cos(im * 21) : 0, res = 0.012 * Math.sin(this.t * 3.8); // se aplasta y se estira
     c.scale(1 - ap - res, 1 + ap * 0.72 + res); c.rotate(ce.a);
-    const base = R - HUNDIDO;
-    this.picos.forEach((p, i) => { if (!p.puesto) return; const q = P.picos[i]; c.save(); c.rotate(p.a); c.translate(base, 0); c.rotate(p.flojoA || 0); poner(c, q, e, q.mx, q.my); c.restore(); });
-    this.picos.forEach((p, i) => { if (!p.puesto) return; const q = P.puntas[i], a = p.a, f = a + (p.flojoA || 0); c.save(); c.translate(Math.cos(a) * base + Math.cos(f) * P.est.largo, Math.sin(a) * base + Math.sin(f) * P.est.largo); c.rotate(-ce.a + p.cuelga); poner(c, q, e, q.w, q.arr); c.restore(); });
-    const b = this.hoyos.length ? { c: this.danada } : P.bola; poner(c, b, e, P.bola.m, P.bola.m);
-    this.nums.forEach((n, k) => { const q = k - 1.5, z = P.numeros[k]; c.save(); c.translate(q * PASO_NUM, q * q * 3.6 - 6 + n.y - z.alto * 0.4); c.rotate(q * 0.065 + n.g); c.translate(0, z.alto * 0.4); poner(c, z, e, z.cx, z.cy); c.restore(); });
+    if (P.fijo) poner(c, P.fijo, e, P.fijo.ox, P.fijo.oy);
+    P.partes.forEach((q, i) => (q.detras || q.boca) && this.dibujarParte(c, i, ce));
+    P.partes.forEach((q, i) => q.boca && this.dibujarColgante(c, i, ce));
+    P.cuerpos.forEach((q, i) => { const s = this.cuerpos[i]; if (!s.puesto) return; const eje = q.eje || 0; c.save(); c.translate(q.x, q.y + eje); c.rotate(s.g); c.translate(0, -eje); poner(c, s.danada ? { c: s.danada } : q, e, q.ox, q.oy); c.restore(); });
+    P.partes.forEach((q, i) => !q.detras && !q.boca && this.dibujarParte(c, i, ce));
+    P.numeros.forEach((z, k) => { const n = this.nums[k]; c.save(); c.translate(z.x, z.y + n.y - z.alto * 0.4); c.rotate(z.a + n.g); c.translate(0, z.alto * 0.4); poner(c, z, e, z.cx, z.cy); c.restore(); });
     c.restore();
+  }
+  dibujarParte(c, i, ce) {
+    const p = this.partes[i], q = this.p.partes[i]; if (!p.puesto) return; c.save(); c.translate(q.x, q.y); c.rotate((q.quieta ? 0 : q.a) + p.flojoA + (q.cuelga ? p.cuelga * 0.6 - ce.a : 0)); poner(c, q, this.p.esc, q.ox, q.oy); c.restore(); if (!q.boca) this.dibujarColgante(c, i, ce);
+  }
+  dibujarColgante(c, i, ce) {
+    const p = this.partes[i], q = this.p.partes[i], t = q.punta; if (!p.puesto || !t) return; const f = q.a + p.flojoA;
+    c.save(); c.translate(q.x + Math.cos(f) * q.largo, q.y + Math.sin(f) * q.largo); c.rotate(-ce.a + p.cuelga); poner(c, t, this.p.esc, t.ox, t.oy); c.restore();
+  }
+  dibujarBurbuja(c, p) {
+    c.save(); c.globalAlpha = limitar(p.vida * 2, 0, 1) * 0.9; c.translate(p.x, p.y); const g = c.createRadialGradient(-p.w * 0.3, -p.w * 0.35, p.w * 0.1, 0, 0, p.w); g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(0.45, "rgba(255,244,200,.12)"); g.addColorStop(1, "rgba(255,225,140,.6)"); c.fillStyle = g; c.beginPath(); c.arc(0, 0, p.w, 0, TAU); c.fill(); c.strokeStyle = "rgba(255,250,225,.8)"; c.lineWidth = 1.5; c.stroke(); c.restore();
   }
   dibujarSuelto(c, s) {
     c.save(); c.translate(s.x, s.y); c.rotate(s.a);
     if (s.tipo === "dulce") { const z = dulces[s.i], w = z.w * s.e; c.drawImage(z.c, -w, -w, w * 2, w * 2); }
-    else if (s.tipo === "pico") { const q = this.p.picos[s.i], L = this.p.est.largo, t = this.p.puntas[s.i]; c.translate(-L * 0.35, 0); poner(c, q, this.p.esc, q.mx, q.my); c.fillStyle = "#e9cfa0"; c.beginPath(); c.ellipse(-24, 0, 9, this.p.est.base * 0.9, 0, 0, TAU); c.fill(); c.fillStyle = "#5a3520"; c.beginPath(); c.ellipse(-25, 0, 6, this.p.est.base * 0.74, 0, 0, TAU); c.fill(); c.translate(L, 0); c.rotate(-Math.PI / 2); poner(c, t, this.p.esc, t.w, t.arr); }
-    else if (s.tipo === "numero") { const z = this.p.numeros[s.i]; poner(c, z, this.p.esc, z.cx, z.cy); }
-    else { c.translate(-s.cx, -s.cy); c.save(); ruta(c, s.pts); c.clip(); const b = this.hoyos.length ? { c: this.danada } : this.p.bola; poner(c, b, this.p.esc, this.p.bola.m, this.p.bola.m); c.restore(); c.strokeStyle = "#e9cfa0"; c.lineWidth = 5; c.lineJoin = "round"; c.beginPath(); [...s.pts.slice(-2), s.pts[0], ...s.pts.slice(1, 3)].forEach((p) => c.lineTo(...p)); c.stroke(); }
+    else if (s.tipo === "parte") {
+      const q = this.p.partes[s.i], e = this.p.esc; if (q.quieta) c.translate(-Math.cos(q.a) * q.cm, -Math.sin(q.a) * q.cm); else c.translate(-q.cm, 0); poner(c, q, e, q.ox, q.oy);
+      if (q.boca) { c.fillStyle = "#e9cfa0"; c.beginPath(); c.ellipse(-24, 0, 9, q.boca * 0.9, 0, 0, TAU); c.fill(); c.fillStyle = "#5a3520"; c.beginPath(); c.ellipse(-25, 0, 6, q.boca * 0.74, 0, 0, TAU); c.fill(); }
+      if (q.punta) { c.translate(q.largo, 0); c.rotate(-Math.PI / 2); poner(c, q.punta, e, q.punta.ox, q.punta.oy); }
+    } else if (s.tipo === "numero") { const z = this.p.numeros[s.i]; poner(c, z, this.p.esc, z.cx, z.cy); }
+    else {
+      const Q = this.p.cuerpos[s.tipo === "cuerpo" ? s.i : s.c], E = this.cuerpos[s.tipo === "cuerpo" ? s.i : s.c], b = E.danada ? { c: E.danada } : Q;
+      if (s.tipo === "cuerpo") poner(c, b, this.p.esc, Q.ox, Q.oy);
+      else { c.translate(-s.cx, -s.cy); c.save(); ruta(c, s.pts); c.clip(); poner(c, b, this.p.esc, Q.ox, Q.oy); c.restore(); if (this.p.cuerpos.length === 1) { c.strokeStyle = "#e9cfa0"; c.lineWidth = 5; c.lineJoin = "round"; c.beginPath(); [...s.pts.slice(-2), s.pts[0], ...s.pts.slice(1, 3)].forEach((p) => c.lineTo(...p)); c.stroke(); } }
+    }
     c.restore();
   }
   dibujarPalo(c) {
@@ -336,6 +372,6 @@ export class Escena {
 
 // Letras grandes con orilla, para el escenario y el video.
 export function letrero(c, texto, x, y, tam, e = 1, color = "#fff3d6") {
-  if (e <= 0.02) return; c.save(); c.translate(x, y); c.scale(e, e); c.font = `${tam}px Chicle`; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round";
+  if (e <= 0.02) return; c.save(); c.translate(x, y); c.scale(e, e); c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; do c.font = `${tam}px Chicle`; while (c.measureText(texto).width > 640 && --tam > 20);
   c.strokeStyle = "#3a1026"; c.lineWidth = tam * 0.2; c.strokeText(texto, 0, tam * 0.05); c.lineWidth = tam * 0.13; c.strokeStyle = "#e6157f"; c.strokeText(texto, 0, 0); c.fillStyle = color; c.fillText(texto, 0, 0); c.restore();
 }

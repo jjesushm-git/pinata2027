@@ -1,8 +1,9 @@
-// Arma el video: repite el juego golpe por golpe, enseña las capturas y cierra con el 2027 y la dirección.
+// Arma el video: repite el juego golpe por golpe, enseña las capturas y cierra con el año nuevo y la dirección.
 import { limitar, suave, rebote, lienzo } from "./base.js";
-import { Escena, REVIENTA, letrero, ANCHO_ESC as W, ALTO_ESC as H } from "./escena.js?v=5";
-import { pedirPista, HZ } from "./sonido.js?v=5";
+import { Escena, REVIENTA, letrero, ANCHO_ESC as W, ALTO_ESC as H } from "./escena.js?v=6";
+import { pedirPista, HZ } from "./sonido.js?v=6";
 
+const CREDITO = "Creado por Creativedition y Navi";
 const CPS = 30, ENTRADA = 2, CADA = 1;
 
 export function tiempos(n) {
@@ -28,7 +29,7 @@ export class Guion {
   pintar(c) {
     const { golpes, fin } = this.T, t = this.t, n = this.g.length;
     c.save(); const u = t - fin - REVIENTA, z = u > 0 && u < 1.6 ? 1 + 0.09 * Math.sin(limitar(u / 1.6, 0, 1) * Math.PI) : 1; c.translate(W / 2, 600); c.scale(z, z); c.translate(-W / 2, -600); this.e.dibujar(c); c.restore();
-    if (t < 1.75) { const e = t < 1.4 ? rebote((t - 0.12) / 0.4) : 1 - suave((t - 1.4) / 0.32); letrero(c, "¡Adiós, 2026!", W / 2, 1030, 128, e); }
+    if (t < 1.75) { const e = t < 1.4 ? rebote((t - 0.12) / 0.4) : 1 - suave((t - 1.4) / 0.32); letrero(c, "¡Adiós año viejo!", W / 2, 1030, 116, e); }
     // capturas: destello de cámara, foto al frente y luego a la pila
     for (let i = 0; i < n - 1; i++) {
       const s = t - golpes[i] - 0.4; if (s < 0) continue;
@@ -37,9 +38,12 @@ export class Guion {
       this.foto(c, i, 360 + va * (-256 + (i % 4) * 12), 560 + va * (510 + (i % 3) * 8 + sale * 420), (0.6 + 0.4 * sube) * (1 - va * 0.68), giro);
     }
     if (u > 2.7) { // cierre: tira de fotos y dirección
-      const w = Math.min(96, 640 / n); for (let i = 0; i < n; i++) { const e = rebote((u - 2.7 - i * 0.07) / 0.35); if (u - 2.7 - i * 0.07 > 0) this.foto(c, i, 360 + (i - (n - 1) / 2) * w, 880 + (i % 2) * 14, 0.31 * e, (i % 2 ? 0.07 : -0.07)); }
-      if (this.dir) { const y = 1190 - 0 + (1 - rebote((u - 3) / 0.45)) * 260; c.save(); c.translate(W / 2, y); c.fillStyle = "rgba(30,6,16,.35)"; c.fillRect(-330, -88, 668, 150); c.fillStyle = "#fff3d6"; c.beginPath(); c.moveTo(-334, -96); for (let k = 0; k <= 24; k++) c.lineTo(-334 + (668 * k) / 24, k % 2 ? -90 : -97); c.lineTo(334, 54); for (let k = 24; k >= 0; k--) c.lineTo(-334 + (668 * k) / 24, k % 2 ? 48 : 55); c.fill();
-        c.textAlign = "center"; c.fillStyle = "#c20f68"; c.font = "58px Chicle"; c.fillText("Rompe la tuya aquí:", 0, -30); c.fillStyle = "#3a1026"; let q = 40; do c.font = `700 ${q}px Rubik`; while (c.measureText(this.dir).width > 628 && --q > 16); c.fillText(this.dir, 0, 26); c.restore(); }
+      const w = Math.min(96, 640 / n); for (let i = 0; i < n; i++) { const e = rebote((u - 2.7 - i * 0.07) / 0.35); if (u - 2.7 - i * 0.07 > 0) this.foto(c, i, 360 + (i - (n - 1) / 2) * w, 868 + (i % 2) * 14, 0.31 * e, (i % 2 ? 0.07 : -0.07)); }
+      const y = 1158 + (1 - rebote((u - 3) / 0.45)) * 290, alto = 206, ajustar = (t, letra, tam, max) => { let q = tam; do c.font = letra(q); while (c.measureText(t).width > max && --q > 12); };
+      c.save(); c.translate(W / 2, y); c.fillStyle = "rgba(30,6,16,.35)"; c.fillRect(-330, -alto / 2 + 8, 668, alto); c.fillStyle = "#fff3d6"; c.beginPath(); c.moveTo(-334, -alto / 2); for (let k = 0; k <= 24; k++) c.lineTo(-334 + (668 * k) / 24, -alto / 2 + (k % 2 ? 6 : -1)); c.lineTo(334, alto / 2); for (let k = 24; k >= 0; k--) c.lineTo(-334 + (668 * k) / 24, alto / 2 - (k % 2 ? 6 : 0)); c.fill();
+      c.textAlign = "center"; const uno = "Rompe la tuya en Adiós año viejo"; c.fillStyle = "#c20f68"; ajustar(uno, (q) => `${q}px Chicle`, 58, 628); c.fillText(uno, 0, -38);
+      if (this.dir) { c.fillStyle = "#3a1026"; ajustar(this.dir, (q) => `700 ${q}px Rubik`, 40, 628); c.fillText(this.dir, 0, 14); }
+      c.fillStyle = "#7a4a2e"; c.fillRect(-60, 35, 120, 2); c.fillStyle = "#3a1026"; ajustar(CREDITO, (q) => `600 ${q}px Rubik`, 28, 600); c.fillText(CREDITO, 0, 74); c.restore();
     }
   }
   foto(c, i, x, y, e, giro) {
@@ -91,7 +95,7 @@ async function grabando(guion, audio, avisar, cancelado) {
 }
 
 export async function hacerVideo(datos, avisar = () => {}, cancelado = () => false) {
-  const T = tiempos(datos.golpes.length), audio = await pedirPista("video", T.dur, T.golpes, T.nuevo, datos.cancion);
+  const T = tiempos(datos.golpes.length), audio = await pedirPista("video", T.dur, T.golpes, T.nuevo, datos.cancion, datos.extra);
   try { return await porCuadros(new Guion(datos), audio, avisar, cancelado); }
   catch (e) { if (cancelado()) throw e; console.warn("cuadro por cuadro no se pudo:", e); return grabando(new Guion(datos), audio, avisar, cancelado); }
 }

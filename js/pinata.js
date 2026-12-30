@@ -1,6 +1,7 @@
-// Catálogo de estilos y dibujo de cada pieza de la piñata (bola, picos, puntas).
+// Catálogo de estilos y dibujo de las piezas de la piñata de picos (bola, picos, puntas) y de los números.
 import { TAU, azar, lienzo, claro, oscuro, variar, alfa, limitar } from "./base.js";
-import { dibujarNumero, ESTILOS_NUMERO, ANCHO } from "./numeros.js";
+import { dibujarNumero, ESTILOS_NUMERO, ANCHO } from "./numeros.js?v=6";
+import { VIEJO, NUEVO, cifras } from "./anio.js";
 
 export const R = 150; // radio de la bola, en las unidades del escenario (720 × 1280)
 export const ALTO_NUM = 108, PASO_NUM = 73;
@@ -12,6 +13,9 @@ export const ESTILOS_PICO = [
   { id: "lunares", nombre: "Lunares", largo: 124, base: 63, curva: 0.62 },
   { id: "petalos", nombre: "Pétalos", largo: 138, base: 58, curva: 0.86 },
   { id: "listones", nombre: "Listones", largo: 146, base: 55, curva: 0.95 },
+  { id: "olas", nombre: "Olas", largo: 140, base: 56, curva: 0.8 },
+  { id: "estrellas", nombre: "Estrellas", largo: 148, base: 58, curva: 0.9 },
+  { id: "rombos", nombre: "Rombos", largo: 156, base: 54, curva: 1 },
 ];
 
 export const PALETAS = [
@@ -23,12 +27,21 @@ export const PALETAS = [
   { nombre: "Chamoy", bola: ["#d5281f", "#ff7a1a", "#7a1f1a"], picos: ["#ff7a1a", "#ffd23f"], puntas: "#a9d534", numeros: "#ffd23f" },
   { nombre: "Tricolor", bola: ["#0c8a4a", "#fbf7ec", "#d8232f"], picos: ["#d8232f", "#fbf7ec"], puntas: "#0c8a4a", numeros: "#0c8a4a" },
   { nombre: "Algodón", bola: ["#ff9ecb", "#fff2b8", "#8fd9f0"], picos: ["#8fd9f0", "#ffffff"], puntas: "#ff9ecb", numeros: "#ff5c9a" },
+  { nombre: "Cempasúchil", bola: ["#ff7a00", "#ffb300", "#c2185b"], picos: ["#ffb300", "#ff7a00"], puntas: "#7a1a63", numeros: "#fff6df" },
+  { nombre: "Champaña", bola: ["#f3e2bd", "#d8b26a", "#e9a9a0"], picos: ["#d8b26a", "#fff8e8"], puntas: "#e9a9a0", numeros: "#a8742a" },
+  { nombre: "Mar", bola: ["#0b6e8f", "#38c6c9", "#f4efdc"], picos: ["#38c6c9", "#0b4f7a"], puntas: "#ff8f5a", numeros: "#fff6df" },
+  { nombre: "Uva", bola: ["#5b2a86", "#9b5bc4", "#7fb53b"], picos: ["#9b5bc4", "#e2c6f2"], puntas: "#7fb53b", numeros: "#f4e6a2" },
+];
+// Las figuras que se pueden escoger; se dibujan en figuras.js.
+export const FIGURAS = [
+  { id: "picos", nombre: "Con picos" }, { id: "anio", nombre: "Solo el año" }, { id: "pino", nombre: "Pino" }, { id: "reloj", nombre: "Reloj" },
+  { id: "uvas", nombre: "Uvas" }, { id: "copa", nombre: "Copa" }, { id: "maleta", nombre: "Maleta" }, { id: "borrego", nombre: "Borreguito" },
 ];
 
 export const COLORES = ["#e6157f", "#ff5fa2", "#d5281f", "#ff7a1a", "#ffc21a", "#fff3d6", "#9ccb3b", "#2c8a4b", "#00a5b5", "#8fd9f0", "#1d4fa8", "#7a3fb0", "#7a1f1a", "#d9a32e", "#c9ccd6", "#23212b"];
 
 export const DISENO_INICIAL = {
-  bola: [...PALETAS[0].bola], picos: [...PALETAS[0].picos], puntas: PALETAS[0].puntas, numeros: PALETAS[0].numeros,
+  bola: [...PALETAS[0].bola], picos: [...PALETAS[0].picos], puntas: PALETAS[0].puntas, numeros: Array(4).fill(PALETAS[0].numeros), orilla: null, figura: "picos",
   estiloPico: "clasico", cantidad: 7, estiloNumero: "carton",
 };
 
@@ -37,7 +50,11 @@ export function revisarDiseno(d) {
   const b = structuredClone(DISENO_INICIAL), hex = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
   if (!d || typeof d !== "object") return b;
   for (const k of ["bola", "picos"]) if (Array.isArray(d[k])) b[k] = b[k].map((c, i) => (hex(d[k][i]) ? d[k][i] : c));
-  for (const k of ["puntas", "numeros"]) if (hex(d[k])) b[k] = d[k];
+  if (hex(d.puntas)) b.puntas = d.puntas;
+  if (hex(d.numeros)) b.numeros = Array(4).fill(d.numeros); // así se guardaba antes
+  else if (Array.isArray(d.numeros)) b.numeros = b.numeros.map((c, i) => (hex(d.numeros[i]) ? d.numeros[i] : c));
+  if (hex(d.orilla)) b.orilla = d.orilla;
+  if (FIGURAS.some((f) => f.id === d.figura)) b.figura = d.figura;
   if (ESTILOS_PICO.some((e) => e.id === d.estiloPico)) b.estiloPico = d.estiloPico;
   if (ESTILOS_NUMERO.some((e) => e.id === d.estiloNumero)) b.estiloNumero = d.estiloNumero;
   if ([5, 7, 9].includes(d.cantidad)) b.cantidad = d.cantidad;
@@ -48,7 +65,7 @@ export const coloresDe = (d) => [...new Set([...d.bola, ...d.picos, d.puntas])];
 export const angulosDe = (n) => Array.from({ length: n }, (_, i) => -Math.PI / 2 + (TAU * (i + 0.5)) / n);
 
 // ——— Bola de papel crepé ———
-function hacerBola(d, esc) {
+export function hacerBola(d, esc) {
   const m = R + 16, c = lienzo(m * 2 * esc, m * 2 * esc), x = c.getContext("2d"), r = azar(41);
   x.scale(esc, esc); x.translate(m, m);
   x.fillStyle = oscuro(d.bola[0], 0.35); x.beginPath(); x.arc(0, 0, R - 2, 0, TAU); x.fill();
@@ -72,7 +89,7 @@ function hacerBola(d, esc) {
 }
 
 // ——— Un pico: nace en (0,0) y apunta a +x ———
-function hacerPico(d, est, ang, i, esc) {
+export function hacerPico(d, est, ang, i, esc) {
   const { largo: L, base: B, curva } = est, mx = 34, my = B + 16;
   const c = lienzo((L + mx + 14) * esc, my * 2 * esc), x = c.getContext("2d"), r = azar(500 + i);
   const [c1, c2] = d.picos, h = (px) => B * Math.pow(limitar(1 - px / L, 0, 1), curva);
@@ -124,6 +141,12 @@ function hacerPico(d, est, ang, i, esc) {
         x.strokeStyle = alfa(oscuro(col, 0.7), 0.3); x.lineWidth = 1.4; x.stroke();
       }
     }
+  } else if (est.id === "olas") {
+    for (let k = 9; k >= 0; k--) { const px = -18 + k * 18; x.fillStyle = k % 3 === 0 ? c2 : k % 3 === 1 ? c1 : claro(c1, 0.4); x.beginPath(); x.moveTo(px - 60, -B - 10); for (let q = 0; q <= 40; q++) { const py = -B - 10 + ((B * 2 + 20) * q) / 40; x.lineTo(px + 9 * Math.sin(q * 0.62), py); } x.lineTo(px - 60, B + 10); x.fill(); x.strokeStyle = alfa(oscuro(c1, 0.6), 0.2); x.lineWidth = 1.5; x.stroke(); }
+  } else if (est.id === "estrellas") {
+    for (let k = 0; k < 6; k++) for (let j = -2; j <= 2; j++) { const px = -4 + k * 28, py = j * 31 + (k % 2 ? 15.5 : 0); x.fillStyle = c2; x.save(); x.translate(px, py); x.rotate(r.entre(-0.3, 0.3)); x.beginPath(); for (let q = 0; q < 10; q++) { const a = (q * Math.PI) / 5, l = q % 2 ? 4.6 : 11; x.lineTo(Math.cos(a) * l, Math.sin(a) * l); } x.fill(); x.restore(); }
+  } else if (est.id === "rombos") {
+    for (let k = -1; k < 9; k++) for (let j = -4; j <= 4; j++) { if ((k + j) % 2) continue; const px = k * 21, py = j * 15; x.fillStyle = c2; x.beginPath(); x.moveTo(px - 21, py); x.lineTo(px, py - 15); x.lineTo(px + 21, py); x.lineTo(px, py + 15); x.fill(); x.fillStyle = alfa(c1, 0.75); x.beginPath(); x.arc(px, py, 3.4, 0, TAU); x.fill(); }
   } else {
     const n = 8;
     for (let k = 0; k < n; k++) {
@@ -147,7 +170,7 @@ function hacerPico(d, est, ang, i, esc) {
 }
 
 // ——— Adorno de la punta: cuelga hacia abajo desde (0,0) ———
-function hacerPunta(d, est, i, esc) {
+export function hacerPunta(d, est, i, esc) {
   const w = 40, arr = 24, aba = 86, c = lienzo(w * 2 * esc, (arr + aba) * esc), x = c.getContext("2d"), r = azar(900 + i), col = d.puntas;
   x.scale(esc, esc); x.translate(w, arr); x.lineCap = "round";
   const tiras = (n, l, ancho, colores) => {
@@ -156,7 +179,7 @@ function hacerPunta(d, est, i, esc) {
       x.fillStyle = variar(colores[k % colores.length], r, 0.17); x.beginPath(); x.roundRect(-ancho / 2, 0, ancho, q, [1, 1, 3, 3]); x.fill(); x.restore();
     }
   };
-  if (est.id === "clasico" || est.id === "petalos") {
+  if (["clasico", "petalos", "olas"].includes(est.id)) {
     tiras(9, 52, 6.5, [col]); tiras(6, 44, 6.5, [claro(col, 0.12)]);
     x.fillStyle = oscuro(col, 0.18); x.beginPath(); x.roundRect(-8, -7, 16, 15, 5); x.fill();
   } else if (est.id === "espiral") {
@@ -165,7 +188,7 @@ function hacerPunta(d, est, i, esc) {
       for (let q = 0; q <= 30; q++) x.lineTo(k * q * 0.42 + Math.sin(q * 0.62 + k) * 6.5, q * (k ? 2.1 : 2.6)); x.stroke();
     }
     x.fillStyle = oscuro(col, 0.12); x.beginPath(); x.arc(0, 0, 8, 0, TAU); x.fill();
-  } else if (est.id === "brillante") {
+  } else if (est.id === "brillante" || est.id === "estrellas") {
     x.fillStyle = col; x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, q = k % 2 ? 9 : 21; x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.closePath();
     x.lineJoin = "round"; x.strokeStyle = oscuro(col, 0.3); x.lineWidth = 3; x.stroke(); x.fill();
     x.fillStyle = "rgba(255,255,255,.7)"; x.beginPath(); x.arc(-4, -5, 3.4, 0, TAU); x.fill();
@@ -177,23 +200,16 @@ function hacerPunta(d, est, i, esc) {
   return { c, w, arr };
 }
 
-function hacerNumero(d, n, H, esc, semilla) {
+export function hacerNumero(d, n, H, esc, k) {
   const m = H * 0.3, c = lienzo((H * ANCHO + m * 2) * esc, (H + m * 2) * esc), x = c.getContext("2d");
-  x.scale(esc, esc); x.translate(m, m); dibujarNumero(x, n, H, d.estiloNumero, d.numeros, semilla);
+  x.scale(esc, esc); x.translate(m, m); dibujarNumero(x, n, H, d.estiloNumero, d.numeros[k], k + 1, d.orilla);
   return { c, cx: m + (H * ANCHO) / 2, cy: m + H / 2, ancho: H * ANCHO, alto: H };
 }
-
-export function hacerPiezas(d, esc = 1.5) {
-  const est = ESTILOS_PICO.find((e) => e.id === d.estiloPico) || ESTILOS_PICO[0], ang = angulosDe(d.cantidad);
-  const flaco = d.cantidad === 9 ? 0.82 : d.cantidad === 5 ? 1.14 : 1, e2 = { ...est, base: est.base * flaco };
-  return {
-    esc, est: e2, angulos: ang,
-    bola: hacerBola(d, esc),
-    picos: ang.map((a, i) => hacerPico(d, e2, a, i, esc)),
-    puntas: ang.map((_, i) => hacerPunta(d, est, i, esc)),
-    numeros: [2, 0, 2, 6].map((n, i) => hacerNumero(d, n, ALTO_NUM, esc, i + 1)),
-    nuevos: [2, 0, 2, 7].map((n, i) => hacerNumero(d, n, 208, 1.2, i + 1)),
-  };
+export const numerosViejos = (d, H, esc) => cifras(VIEJO).map((n, i) => hacerNumero(d, n, H, esc, i));
+export const numerosNuevos = (d) => cifras(NUEVO).map((n, i) => hacerNumero(d, n, 208, 1.2, i));
+export function estiloDePico(d) {
+  const est = ESTILOS_PICO.find((e) => e.id === d.estiloPico) || ESTILOS_PICO[0], flaco = d.cantidad === 9 ? 0.82 : d.cantidad === 5 ? 1.14 : 1;
+  return { ...est, base: est.base * flaco };
 }
 
 export const poner = (c, p, esc, ox, oy) => c.drawImage(p.c, -ox, -oy, p.c.width / esc, p.c.height / esc);
@@ -207,8 +223,8 @@ export function muestraPico(ctx, w, h, d, id) {
   ctx.translate(0, -est.largo); poner(ctx, t, esc, t.w, t.arr); ctx.restore();
 }
 export function muestraNumero(ctx, w, h, d, id) {
-  const H = h * 0.66, d2 = { ...d, estiloNumero: id };
+  const H = h * 0.66, fin = cifras(VIEJO).slice(2);
   ctx.save(); ctx.translate(w / 2 - H * 0.72, (h - H) / 2);
-  [2, 6].forEach((n, i) => { ctx.save(); ctx.translate(i * H * 0.82, 0); dibujarNumero(ctx, n, H, id, d2.numeros, i + 1); ctx.restore(); });
+  fin.forEach((n, i) => { ctx.save(); ctx.translate(i * H * 0.82, 0); dibujarNumero(ctx, n, H, id, d.numeros[i + 2], i + 1, d.orilla); ctx.restore(); });
   ctx.restore();
 }

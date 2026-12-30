@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rompe tu piñata 2026</title>
-<meta name="description" content="Decora tu piñata del 2026, rómpela a palazos y comparte tu video de feliz año nuevo 2027.">
+<title>Adiós año viejo</title>
+<meta name="description" content="Decora tu piñata del año viejo, rómpela a palazos y comparte tu video de feliz año nuevo.">
 <meta name="theme-color" content="#081a35">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Rompe tu piñata 2026">
-<meta property="og:description" content="Decórala, rómpela a palazos y comparte tu video de feliz año nuevo 2027.">
-<meta property="og:image" content="https://jjesushm-git.github.io/pinata2027/vista.jpg">
+<meta property="og:title" content="Adiós año viejo">
+<meta property="og:description" content="Decora tu piñata, rómpela a palazos y comparte tu video de feliz año nuevo.">
+<meta property="og:image" content="https://jjesushm-git.github.io/pinata2027/vista.jpg?v=6">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png">
+<link rel="icon" href="icono-192.png?v=6"><link rel="apple-touch-icon" href="icono-192.png?v=6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fuentes/chicle.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/estilos.css?v=5">
+<link rel="stylesheet" href="css/estilos.css?v=6">
 <script type="importmap">{"imports":{"mediabunny":"./vendor/mediabunny.min.js"}}</script>
 </head>
 <body data-modo="editar">
@@ -33,7 +33,7 @@
     <canvas id="lienzo" role="img" aria-label="Piñata colgada en un patio de noche"></canvas>
     <header id="arriba">
       <button class="redondo" id="volver" aria-label="Volver a decorar"><svg><use href="#i-volver"/></svg></button>
-      <h1>Rompe tu 2026</h1>
+      <h1>Adiós año viejo</h1>
       <button class="redondo" id="sonido" aria-label="Sonido" aria-pressed="true"><svg><use href="#i-sonido"/></svg></button>
     </header>
     <p id="pista" role="status"></p>
@@ -45,23 +45,25 @@
     <div class="flecos" aria-hidden="true"></div>
     <div class="pestanas" role="tablist">
       <button role="tab" id="t-colores" aria-controls="p-colores" aria-selected="true">Colores</button>
-      <button role="tab" id="t-picos" aria-controls="p-picos" aria-selected="false" tabindex="-1">Picos</button>
+      <button role="tab" id="t-figura" aria-controls="p-figura" aria-selected="false" tabindex="-1">Figura</button>
       <button role="tab" id="t-numeros" aria-controls="p-numeros" aria-selected="false" tabindex="-1">Números</button>
       <button role="tab" id="t-musica" aria-controls="p-musica" aria-selected="false" tabindex="-1">Música</button>
     </div>
     <div class="hojas">
       <div role="tabpanel" id="p-colores" aria-labelledby="t-colores">
         <div id="paletas" class="fila"></div>
-        <div id="partes"></div>
-        <p id="que-pinto" role="status"></p>
-        <div id="colores"></div>
+        <div id="c-todo" class="bloque"></div>
       </div>
-      <div role="tabpanel" id="p-picos" aria-labelledby="t-picos" hidden>
-        <div id="cantidad" role="group" aria-label="Cuántos picos"></div>
-        <div id="estilos-pico" class="muestras"></div>
+      <div role="tabpanel" id="p-figura" aria-labelledby="t-figura" hidden>
+        <div id="figuras" class="muestras"></div>
+        <div id="solo-picos"><h3>Estilo de los picos</h3><div id="cantidad" role="group" aria-label="Cuántos picos"></div><div id="estilos-pico" class="muestras"></div></div>
+        <h3>Colores de la figura</h3>
+        <div id="c-figura" class="bloque"></div>
       </div>
       <div role="tabpanel" id="p-numeros" aria-labelledby="t-numeros" hidden>
         <div id="estilos-numero" class="muestras"></div>
+        <h3>Colores de los números</h3>
+        <div id="c-numeros" class="bloque"></div>
       </div>
       <div role="tabpanel" id="p-musica" aria-labelledby="t-musica" hidden>
         <div id="canciones"></div>
@@ -71,13 +73,20 @@
       <button id="sorpresa" class="suave" aria-label="Decorarla al azar"><svg><use href="#i-dado"/></svg></button>
       <button id="romper" class="fuerte">¡A romperla!</button>
     </div>
-    <button id="ver-ultimo" class="enlace" hidden>Ver mi último video</button>
+    <div class="enlaces"><button class="enlace" data-ultimo hidden>Ver mi último video</button><button class="enlace" data-instalar hidden>Instalar la app</button></div>
+  </section>
+
+  <section id="cerrada" aria-label="Piñata guardada">
+    <div class="flecos" aria-hidden="true"></div>
+    <h2>¡Gracias por romperla!</h2>
+    <p id="vuelve"></p>
+    <div class="botones"><button class="fuerte" data-ultimo hidden>Ver mi último video</button><button class="suave" data-instalar hidden>Instalar la app</button></div>
   </section>
 
   <section id="final" aria-label="Tu video" hidden>
     <div class="flecos" aria-hidden="true"></div>
     <button class="redondo cerrar" id="cerrar-final" aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button>
-    <h2 id="titulo-final">¡Feliz año nuevo 2027!</h2>
+    <h2 id="titulo-final">¡Feliz año nuevo!</h2>
     <div id="armando" role="status"><p>Armando tu video…</p><div class="barra"><i></i></div></div>
     <video id="video" playsinline controls loop hidden></video>
     <p id="aviso" hidden></p>
@@ -88,13 +97,15 @@
     </div>
     <h3>Tus golpes</h3>
     <ul id="album"></ul>
-    <div class="botones"><button id="otra" class="suave">Romper otra igual</button><button id="editar" class="suave">Decorar una nueva</button></div>
+    <div class="botones"><button id="otra" class="suave">Romper otra igual</button><button id="editar" class="suave">Decorar una nueva</button><button class="suave" data-instalar hidden>Instalar la app</button></div>
   </section>
 
   <dialog id="foto"><img alt=""><div class="botones"><button id="foto-compartir" class="fuerte">Compartir foto</button><button id="foto-bajar" class="suave">Descargar</button><button id="foto-cerrar" class="suave">Cerrar</button></div></dialog>
   <div id="recado" role="status"></div>
 </main>
 <noscript>Para romper la piñata hay que tener JavaScript encendido.</noscript>
-<script type="module" src="js/app.js?v=5"></script>
+<script>window.INSTALAR = { nombre: "Adiós año viejo", icono: "Año viejo" };</script>
+<script defer src="js/instalar.js?v=6"></script>
+<script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

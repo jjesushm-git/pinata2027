@@ -91,6 +91,11 @@ function chiflador(p, t, dur, v, l, s) {
 export const CHIFLADORES = [[0.8, 0.75, -0.6], [1.3, 0.7, 0.6], [2.35, 0.85, 0.1], [3.7, 0.75, -0.5], [4.4, 0.7, 0.5]];
 const chifladores = (p, t, hasta = 9) => CHIFLADORES.forEach(([d, dur, l], i) => d + dur < hasta && chiflador(p, t + d, dur, 0.3, l, 700 + i * 31));
 
+// Las doce campanadas del reloj.
+function campanadas(p, t, cada = 0.42, v = 0.2) {
+  for (let k = 0; k < 12; k++) { const f = 233; p.poner(t + k * cada, 1.5, v, k % 2 ? 0.25 : -0.25, (u) => (Math.sin(TAU * f * u) * Math.exp(-u * 2.2) + 0.7 * Math.sin(TAU * f * 2.01 * u) * Math.exp(-u * 3) + 0.55 * Math.sin(TAU * f * 2.41 * u) * Math.exp(-u * 4) + 0.35 * Math.sin(TAU * f * 4.1 * u) * Math.exp(-u * 7) + 0.2 * Math.sin(TAU * f * 6.3 * u) * Math.exp(-u * 14)) * Math.min(1, u * 700)); }
+}
+
 // ——— Las demás canciones. mel: "nota/tiempos" seguidas (r = silencio). Un acorde por compás, o dos si va partido. ———
 const SIb = [46, 62, 65, 70], FA7 = [53, 60, 65, 69], DO7 = [48, 60, 64, 70], REm = [50, 62, 65, 69], LA = [45, 60, 64, 69], MI7 = [52, 59, 62, 68], SOLM = [55, 62, 67, 71], RE7 = [50, 60, 66, 69], SOL7 = [43, 59, 62, 65];
 export const CANCIONES = [
@@ -166,7 +171,7 @@ function cerrar(p) { // sin picos que truenen en la bocina
 }
 
 // Pista completa del video. golpes: segundos en que cae cada palazo; el último la rompe.
-export function pistaVideo(dur, golpes, tNuevo, id) {
+export function pistaVideo(dur, golpes, tNuevo, id, extra) {
   const p = new Pista(dur), mus = new Pista(dur), fin = golpes[golpes.length - 1];
   const c = cancionDe(id), navidad = c.id === "navidad", sube = navidad ? 0 : ((c.tono[0] % 12) + 5) % 12 - 5;
   if (navidad) for (let k = 0; k < Math.floor(fin); k++) jingle(mus, k, k); else tramo(mus, 0, c, c, fin);
@@ -176,7 +181,7 @@ export function pistaVideo(dur, golpes, tNuevo, id) {
   for (let k = 0; k < p.n; k++) { const t = k / HZ; let g = 0.95; for (const c of golpes) { const u = t - c; if (c === fin && u >= 0 && t < fin + 0.95) g *= Math.max(0, 1 - u / 0.05); else if (u > -0.03 && u < 0.45) g *= u < 0 ? 0.35 : 0.35 + 0.65 * Math.min(1, Math.max(0, (u - 0.12) / 0.33)); } const u = t - fin; for (const [d, w] of CHIFLADORES) if (u > d && u < d + w + 0.4) g = Math.min(g, 0.72); // la música cede tantito al chiflador
     p.i[k] += mus.i[k] * g; p.d[k] += mus.d[k] * g; }
   golpes.forEach((t, i) => { silbo(p, t - 0.13); if (i < golpes.length - 1) palazo(p, t, 0.95, 100 + i * 9, 0.9 + i * 0.07); else romper(p, t, 555); });
-  chifladores(p, fin);
+  chifladores(p, fin); if (extra === "campanadas") campanadas(p, fin + 1);
   return cerrar(p);
 }
 const EFECTOS = {
@@ -185,6 +190,7 @@ const EFECTOS = {
   golpe2: () => { const p = new Pista(0.7); palazo(p, 0, 0.95, 212, 1.12); return cerrar(p); },
   golpe3: () => { const p = new Pista(0.7); palazo(p, 0, 0.95, 323, 1.24); return cerrar(p); },
   romper: () => { const p = new Pista(6.4); romper(p, 0, 555); chifladores(p, 0); return cerrar(p); },
+  campanadas: () => { const p = new Pista(7.6); campanadas(p, 1); return cerrar(p); },
 };
 // Lo que suena al romperla y al escoger la canción: un pedacito y su final.
 function fiesta(id) {
@@ -201,7 +207,7 @@ let obrero, turno = 0; const pendientes = new Map();
 export function pedirPista(tipo, ...args) {
   if (obrero === undefined) {
     try {
-      obrero = new Worker(new URL("./sonido-obrero.js?v=5", import.meta.url), { type: "module" });
+      obrero = new Worker(new URL("./sonido-obrero.js?v=6", import.meta.url), { type: "module" });
       obrero.onmessage = ({ data }) => { pendientes.get(data.n)?.ok(data.pista); pendientes.delete(data.n); };
       obrero.onerror = () => { obrero = null; for (const q of pendientes.values()) q.ok(fabricar(q.tipo, q.args)); pendientes.clear(); };
     } catch { obrero = null; }
