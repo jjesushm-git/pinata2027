@@ -36,20 +36,47 @@ const nota = (m) => 440 * 2 ** ((m - 69) / 12);
 const marimba = (p, t, m, v, l = 0) => { const f = nota(m); p.poner(t, 0.42, v, l, (u) => (Math.sin(TAU * f * u) + 0.32 * Math.sin(TAU * f * 3.93 * u) * Math.exp(-u * 26)) * Math.exp(-u * 9) * Math.min(1, u * 500)); };
 const bajo = (p, t, m, v) => { const f = nota(m); p.poner(t, 0.36, v, 0, (u) => (Math.sin(TAU * f * u) + 0.35 * Math.sin(TAU * 2 * f * u)) * Math.exp(-u * 5.5) * Math.min(1, u * 300)); };
 const trompeta = (p, t, m, dur, v, l) => { const f = nota(m); let fase = 0; p.poner(t, dur + 0.09, v, l, (u) => { fase += (f * (1 + 0.006 * Math.sin(TAU * 5.6 * u) * Math.min(1, u * 4))) / HZ; const e = Math.min(1, u * 45) * (u > dur ? 1 - (u - dur) / 0.09 : 1); let s = 0; for (let k = 1; k < 8; k++) s += Math.sin(TAU * fase * k) * (k < 3 ? 0.6 : 0.9 / k); return s * 0.42 * e; }); };
-const guiro = (p, t, largo, v) => { const r = ruido(21); let h = 0; p.poner(t, largo, v, 0.25, (u) => { const x = r(); h += (x - h) * 0.5; return (x - h) * (0.35 + 0.65 * ((u * 78) % 1 < 0.4)) * Math.sin((u / largo) * Math.PI); }); };
+// Campanitas y cascabeles navideños.
+const campana = (p, t, m, v, l = 0) => { const f = nota(m); p.poner(t, 0.9, v, l, (u) => (Math.sin(TAU * f * u) * Math.exp(-u * 4.5) + 0.5 * Math.sin(TAU * f * 2.76 * u) * Math.exp(-u * 11) + 0.22 * Math.sin(TAU * f * 5.4 * u) * Math.exp(-u * 24)) * Math.min(1, u * 900)); };
+const cascabel = (p, t, v, s = 1) => { const r = ruido(70 + s); let h = 0; p.poner(t, 0.13, v, 0.3, (u) => { const x = r(); h += (x - h) * 0.35; return ((x - h) * 0.55 + 0.3 * Math.sin(TAU * 5210 * u) + 0.26 * Math.sin(TAU * 6730 * u) + 0.22 * Math.sin(TAU * 8090 * u)) * Math.exp(-u * 30) * Math.min(1, u * 260); }); };
 const caja = (p, t, v) => { const r = ruido(33); p.poner(t, 0.12, v, -0.1, (u) => (r() * 0.7 + Math.sin(TAU * 190 * u) * 0.5) * Math.exp(-u * 34)); };
 const cohete = (p, t, v, l, s) => { const r = ruido(s), q = azar(s); let b = 0; p.poner(t, 0.8, v, l, (u) => { b += (r() - b) * 0.09; return b * 2.2 * Math.exp(-u * 6.5) + (q() < 0.012 ? r() * 0.5 * Math.exp(-u * 2.6) : 0); }); };
 
-const ACORDES = [[53, 57, 60], [60, 64, 67], [53, 57, 60], [58, 62, 65]];
-function compas(p, t, k, v = 1) { // un segundo de música: dos tiempos
-  const a = ACORDES[k % 4];
-  bajo(p, t, a[0] - 12, 0.36 * v); bajo(p, t + 0.5, a[2] - 12, 0.3 * v);
-  [0, 2, 1, 2].forEach((n, i) => marimba(p, t + i * 0.25, a[n] + 12 + (i === 2 ? 12 : 0), 0.16 * v, i % 2 ? 0.35 : -0.35));
-  guiro(p, t, 0.2, 0.11 * v); guiro(p, t + 0.25, 0.09, 0.09 * v); guiro(p, t + 0.375, 0.09, 0.09 * v); guiro(p, t + 0.5, 0.2, 0.11 * v); guiro(p, t + 0.75, 0.09, 0.09 * v);
-  caja(p, t + 0.5, 0.15 * v);
+// Dos villancicos tradicionales de dominio público, con arreglo propio. Notas: [tiempo, nota, duración], en tiempos.
+const DO = [48, 64, 67, 72], FA = [53, 65, 69, 72], RE = [50, 66, 69, 72], SOL = [55, 62, 67, 71], MI = [52, 64, 68, 71], LAm = [57, 64, 69, 72];
+// "Jingle Bells" (J. Pierpont, 1857): un compás de cuatro tiempos por segundo, así cada palazo cae a tiempo.
+const JINGLE = [
+  [DO, [0, 76, 1], [1, 76, 1], [2, 76, 2]], [DO, [0, 76, 1], [1, 76, 1], [2, 76, 2]], [DO, [0, 76, 1], [1, 79, 1], [2, 72, 1.5], [3.5, 74, 0.5]], [DO, [0, 76, 3.6]],
+  [FA, [0, 77, 1], [1, 77, 1], [2, 77, 1.5], [3.5, 77, 0.5]], [DO, [0, 77, 1], [1, 76, 1], [2, 76, 1], [3, 76, 0.5], [3.5, 76, 0.5]], [RE, [0, 76, 1], [1, 74, 1], [2, 74, 1], [3, 76, 1]], [SOL, [0, 74, 2], [2, 79, 2]],
+];
+// Segunda voz: la nota del acorde que queda justo debajo.
+const segunda = (a, m) => { let n = m - 3; while (!a.some((x) => (x - n) % 12 === 0)) n--; return n; };
+function jingle(p, t, k) {
+  const [a, ...mel] = JINGLE[k % 8], q = 0.25;
+  for (const [b, m, l] of mel) { campana(p, t + b * q, m + 12, 0.17, -0.2); trompeta(p, t + b * q, m, l * q * 0.8, 0.1, 0.25); if (l >= 1) trompeta(p, t + b * q, segunda(a, m), l * q * 0.8, 0.055, -0.3); }
+  bajo(p, t, a[0] - 12, 0.4); bajo(p, t + 0.5, a[0] - 5, 0.34);
+  for (const b of [1, 3]) { for (const m of a.slice(1)) marimba(p, t + b * q, m, 0.085, -0.3); caja(p, t + b * q, 0.17); }
+  for (let i = 0; i < 8; i++) cascabel(p, t + i * q * 0.5, i % 2 ? 0.1 : 0.2, i);
 }
-function fanfarria(p, t) {
-  for (const [d, m, l] of [[0, 72, 0.2], [0.25, 72, 0.2], [0.5, 77, 0.42], [1, 81, 0.2], [1.25, 79, 0.2], [1.5, 77, 0.2], [1.75, 81, 0.2], [2, 84, 1.7]]) { trompeta(p, t + d, m, l, 0.13, -0.3); trompeta(p, t + d, m - (m === 79 ? 3 : 4), l, 0.09, 0.35); }
+// "We Wish You a Merry Christmas" (tradicional inglesa), que cierra deseando feliz año nuevo. Compás de tres.
+const DESEO = [
+  [DO, [0, 72, 1], [1, 72, 0.5], [1.5, 74, 0.5], [2, 72, 0.5], [2.5, 71, 0.5]], [FA, [0, 69, 1], [1, 69, 1], [2, 69, 1]], [RE, [0, 74, 1], [1, 74, 0.5], [1.5, 76, 0.5], [2, 74, 0.5], [2.5, 72, 0.5]], [SOL, [0, 71, 1], [1, 67, 1], [2, 67, 1]],
+  [MI, [0, 76, 1], [1, 76, 0.5], [1.5, 77, 0.5], [2, 76, 0.5], [2.5, 74, 0.5]], [LAm, [0, 72, 1], [1, 69, 1], [2, 67, 0.5], [2.5, 67, 0.5]], [FA, [0, 69, 1], [1, 74, 1], [2, 71, 1]], [DO, [0, 72, 2]],
+];
+function deseo(p, t, q, desde = 0) { // devuelve cuándo cae el acorde final
+  const toca = (u, m, l, a = SOL) => { campana(p, u, m + 12, 0.17, -0.2); trompeta(p, u, m, l * q * 0.82, 0.12, 0.25); trompeta(p, u, segunda(a, m), l * q * 0.82, 0.05, -0.3); };
+  toca(t - q, 67, 1); cascabel(p, t - q, 0.2);
+  DESEO.slice(desde).forEach(([a, ...mel], k) => {
+    const u = t + k * 3 * q; mel.forEach(([b, m, l]) => toca(u + b * q, m, l, k + desde === 6 && b === 2 ? SOL : a)); bajo(p, u, a[0] - 12, 0.42);
+    if (k + desde === 6) bajo(p, u + 2 * q, 43, 0.38); if (k + desde === 7) return;
+    for (const b of [1, 2]) { for (const m of k + desde === 6 && b === 2 ? SOL.slice(1) : a.slice(1)) marimba(p, u + b * q, m, 0.09, -0.3); caja(p, u + b * q, 0.13); }
+    for (let i = 0; i < 6; i++) cascabel(p, u + i * q * 0.5, i % 2 ? 0.1 : 0.2, i);
+  });
+  const f = t + (7 - desde) * 3 * q; // ¡tan, tan!
+  for (const m of [72, 76, 79, 84]) { trompeta(p, f, m, 2 * q, 0.06, 0.1); campana(p, f, m + 12, 0.1); }
+  for (let i = 0; i < 8; i++) cascabel(p, f + i * q * 0.25, 0.2 - i * 0.015, i);
+  bajo(p, f + 2 * q, 43, 0.4); bajo(p, f + 3 * q, 36, 0.5); for (const m of [60, 67, 72, 76, 84]) { trompeta(p, f + 3 * q, m, 0.3, 0.06, 0); campana(p, f + 3 * q, m + 12, 0.11); } caja(p, f + 3 * q, 0.3); cascabel(p, f + 3 * q, 0.3);
+  return f;
 }
 function cerrar(p) { // sin picos que truenen en la bocina
   for (const c of [p.i, p.d]) for (let k = 0; k < c.length; k++) c[k] = Math.tanh(c[k] * 0.95);
@@ -59,11 +86,14 @@ function cerrar(p) { // sin picos que truenen en la bocina
 
 // Pista completa del video. golpes: segundos en que cae cada palazo; el último la rompe.
 export function pistaVideo(dur, golpes, tNuevo) {
-  const p = new Pista(dur), fin = golpes[golpes.length - 1];
-  for (let k = 0; k < Math.floor(fin); k++) compas(p, k, k, 0.6);
+  const p = new Pista(dur), mus = new Pista(dur), fin = golpes[golpes.length - 1];
+  for (let k = 0; k < Math.floor(fin); k++) jingle(mus, k, k);
+  for (let k = 0; k < 9; k++) campana(mus, fin + 0.98 + k * 0.055, [72, 74, 76, 79, 81, 84, 86, 88, 91][k], 0.1, k / 6 - 0.7); // escalerita de campanas
+  deseo(mus, Math.floor(tNuevo) + 0.95, 0.3, 4);
+  // la música baja un instante en cada palazo para que el golpe se oiga por encima
+  for (let k = 0; k < p.n; k++) { const t = k / HZ; let g = 0.95; for (const c of golpes) { const u = t - c; if (c === fin && u >= 0 && t < fin + 0.95) g *= Math.max(0, 1 - u / 0.05); else if (u > -0.03 && u < 0.45) g *= u < 0 ? 0.35 : 0.35 + 0.65 * Math.min(1, Math.max(0, (u - 0.12) / 0.33)); } p.i[k] += mus.i[k] * g; p.d[k] += mus.d[k] * g; }
   golpes.forEach((t, i) => { silbo(p, t - 0.13); if (i < golpes.length - 1) palazo(p, t, 0.95, 100 + i * 9, 0.9 + i * 0.07); else romper(p, t, 555); });
-  for (let t = Math.ceil(tNuevo), k = 0; t < dur; t++, k++) compas(p, t, k, 1);
-  fanfarria(p, Math.ceil(tNuevo)); const q = azar(12); for (let t = tNuevo; t < dur - 0.5; t += q.entre(0.35, 0.7)) cohete(p, t, 0.3, q.entre(-0.7, 0.7), q.entero(1, 9999));
+  const q = azar(12); for (let t = tNuevo; t < dur - 0.5; t += q.entre(0.35, 0.7)) cohete(p, t, 0.2, q.entre(-0.7, 0.7), q.entero(1, 9999));
   return cerrar(p);
 }
 const EFECTOS = {
@@ -72,7 +102,7 @@ const EFECTOS = {
   golpe2: () => { const p = new Pista(0.7); palazo(p, 0, 0.95, 212, 1.12); return cerrar(p); },
   golpe3: () => { const p = new Pista(0.7); palazo(p, 0, 0.95, 323, 1.24); return cerrar(p); },
   romper: () => { const p = new Pista(2.8); romper(p, 0, 555); return cerrar(p); },
-  fiesta: () => { const p = new Pista(6); for (let k = 0; k < 6; k++) compas(p, k, k, 0.9); fanfarria(p, 0); const q = azar(5); for (let t = 0; t < 5.4; t += q.entre(0.35, 0.7)) cohete(p, t, 0.28, q.entre(-0.7, 0.7), q.entero(1, 9999)); return cerrar(p); },
+  fiesta: () => { const p = new Pista(8); deseo(p, 0.32, 0.28); const q = azar(5); for (let t = 0; t < 7; t += q.entre(0.35, 0.7)) cohete(p, t, 0.18, q.entre(-0.7, 0.7), q.entero(1, 9999)); return cerrar(p); },
 };
 
 export class Sonido {

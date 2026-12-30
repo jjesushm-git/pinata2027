@@ -3,7 +3,7 @@ import { lienzo, limitar, mezclar, azar } from "./base.js";
 import { PALETAS, COLORES, ESTILOS_PICO, revisarDiseno, hacerPiezas, muestraPico, muestraNumero } from "./pinata.js";
 import { ESTILOS_NUMERO } from "./numeros.js";
 import { Escena, hacerFondo, ANCHO_ESC, ALTO_ESC } from "./escena.js";
-import { Sonido } from "./sonido.js";
+import { Sonido } from "./sonido.js?v=4";
 import { hacerVideo, fotoChica } from "./video.js";
 import { leer, guardar, leerArchivo, guardarArchivo } from "./guardado.js";
 

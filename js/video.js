@@ -1,7 +1,7 @@
 // Arma el video: repite el juego golpe por golpe, enseña las capturas y cierra con el 2027 y la dirección.
 import { limitar, suave, rebote, lienzo } from "./base.js";
 import { Escena, REVIENTA, letrero, ANCHO_ESC as W, ALTO_ESC as H } from "./escena.js";
-import { pistaVideo, HZ } from "./sonido.js";
+import { pistaVideo, HZ } from "./sonido.js?v=4";
 
 const CPS = 30, ENTRADA = 2, CADA = 1;
 
